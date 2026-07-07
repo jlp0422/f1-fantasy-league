@@ -4,6 +4,7 @@ Regression tests for generate-data.py point calculation logic.
 Fixtures were captured from FastF1 live data and cross-checked against the DB
 for 10 races across the 2025 season. Run with: pytest test_generate_data.py -v
 """
+import re
 import pandas as pd
 
 # ── replicate the logic under test ────────────────────────────────────────────
@@ -17,8 +18,17 @@ POINTS_MAP = {
 }
 
 
+def is_finisher_status(status):
+    s = str(status).strip()
+    if s in ("Finished", "Lapped"):
+        return True
+    return bool(re.match(r"^\+\d+\s+Lap", s))
+
+
 def dnf_check(row):
-    return not str(row["ClassifiedPosition"]).isdigit()
+    if not str(row["ClassifiedPosition"]).isdigit():
+        return True
+    return not is_finisher_status(row["Status"])
 
 
 def get_finish_points(row):
@@ -65,7 +75,7 @@ def compute_points(results: list[dict]) -> dict[str, dict]:
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 
-def row(abbrev, pos, grid, classified_pos=None, time="0 days 01:00:00"):
+def row(abbrev, pos, grid, classified_pos=None, time="0 days 01:00:00", status="Finished"):
     """Build a result row. classified_pos defaults to str(pos) for finishers."""
     if classified_pos is None:
         classified_pos = str(int(pos))
@@ -75,16 +85,18 @@ def row(abbrev, pos, grid, classified_pos=None, time="0 days 01:00:00"):
         "GridPosition": float(grid),
         "ClassifiedPosition": classified_pos,
         "Time": pd.NaT if time is None else pd.Timedelta(time),
+        "Status": status,
     }
 
 
-def dnf_row(abbrev, pos, grid):
+def dnf_row(abbrev, pos, grid, status="Retired"):
     return {
         "Abbreviation": abbrev,
         "Position": float(pos),
         "GridPosition": float(grid),
         "ClassifiedPosition": "R",
         "Time": pd.NaT,
+        "Status": status,
     }
 
 
@@ -126,6 +138,22 @@ class TestDnfCheck:
     def test_nat_time_is_dnf(self):
         r = {**row("ALO", 17, 6), "ClassifiedPosition": "R", "Time": pd.NaT}
         assert dnf_check(r) is True
+
+    def test_classified_but_retired_is_dnf(self):
+        # Verstappen, Silverstone 2026: retired but completed enough distance to keep
+        # a numeric ClassifiedPosition. Status="Retired" must still mark him a DNF.
+        r = row("VER", 20, 7, classified_pos="20", status="Retired")
+        assert dnf_check(r) is True
+
+    def test_lapped_finisher_not_dnf(self):
+        # Lapped drivers are classified finishers, not DNFs.
+        r = row("SAI", 17, 14, status="Lapped")
+        assert dnf_check(r) is False
+
+    def test_plus_laps_status_not_dnf(self):
+        # Older Ergast phrasing "+1 Lap" is also a finisher.
+        r = row("STR", 19, 22, status="+1 Lap")
+        assert dnf_check(r) is False
 
 
 class TestGridDiff:
