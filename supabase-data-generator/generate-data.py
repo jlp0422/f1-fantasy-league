@@ -2,6 +2,7 @@ import requests
 import fastf1
 import pandas as pd
 import os
+import re
 from datetime import datetime, timezone
 import json
 from generate_replay_data import generate_replay
@@ -195,12 +196,27 @@ def do_the_update():
     constructor_id_by_driver_id = get_constructor_id_by_driver_id(season_id)
 
     df = session.results[
-        ["DriverNumber", "Abbreviation", "Position", "ClassifiedPosition", "GridPosition", "Time"]
+        ["DriverNumber", "Abbreviation", "Position", "ClassifiedPosition", "GridPosition", "Time", "Status"]
     ].copy()
 
+    def is_finisher_status(status):
+        # Finisher statuses are a small, closed set; DNF statuses (mechanical failures,
+        # accidents, disqualifications, etc.) are open-ended, so we allowlist finishers.
+        s = str(status).strip()
+        if s in ("Finished", "Lapped"):
+            return True
+        # Older Ergast phrasing for lapped finishers: "+1 Lap", "+2 Laps", ...
+        return bool(re.match(r"^\+\d+\s+Lap", s))
+
     def dnf_check(row):
-        # ClassifiedPosition is numeric (e.g. '3', '14') if classified, otherwise 'R', 'W', 'D', 'NC', etc.
-        return not str(row["ClassifiedPosition"]).isdigit()
+        # A driver is only a finisher if they were classified (numeric ClassifiedPosition)
+        # AND their Status shows they were still running at the end. FastF1 assigns a numeric
+        # ClassifiedPosition to drivers who retired but completed enough race distance to be
+        # classified (e.g. Verstappen at Silverstone 2026: ClassifiedPosition='20',
+        # Status='Retired'), so ClassifiedPosition alone is not sufficient.
+        if not str(row["ClassifiedPosition"]).isdigit():
+            return True
+        return not is_finisher_status(row["Status"])
 
     def get_finish_points(row):
         if row["is_dnf"]:
