@@ -8,21 +8,34 @@ interface Props {
 }
 
 const MIN_SLOTS = 18
+// The svg viewBox is 350 wide; each slot box is 90 wide.
+export const GRID_WIDTH = 350
+export const GRID_SLOT_WIDTH = 90
+// Vertical padding of the tarmac container around the svg.
+export const GRID_PAD = 8
+
+// Top-left of slot n in viewBox units.
+export const gridSlot = (n: number) => {
+  const left = n % 2 === 1
+  const row = Math.floor((n - 1) / 2)
+  const x = left ? 50 : 200
+  const y = 14 + row * 30 + (left ? 0 : 15)
+  return { x, y, left }
+}
+
+// viewBox height for a grid that must hold slots `from` and `to`.
+export const gridHeight = (from: number, to: number): number => {
+  const rawCount = Math.max(from, to, MIN_SLOTS)
+  const count = rawCount % 2 === 0 ? rawCount : rawCount + 1
+  return 14 + (count / 2) * 30 + 15 + 14
+}
 
 export default function GridSlots({ from, to, colors }: Props) {
   const accent = colors?.secondary ?? CHALK
   const rawCount = Math.max(from, to, MIN_SLOTS)
   const count = rawCount % 2 === 0 ? rawCount : rawCount + 1
-  const rows = count / 2
-  const height = 14 + rows * 30 + 15 + 14
-
-  const slot = (n: number) => {
-    const left = n % 2 === 1
-    const row = Math.floor((n - 1) / 2)
-    const x = left ? 50 : 200
-    const y = 14 + row * 30 + (left ? 0 : 15)
-    return { x, y, left }
-  }
+  const height = gridHeight(from, to)
+  const slot = gridSlot
 
   const a = slot(from)
   const b = slot(to)
@@ -39,7 +52,7 @@ export default function GridSlots({ from, to, colors }: Props) {
       style={{
         background: TARMAC,
         borderRadius: 6,
-        padding: '8px 0',
+        padding: `${GRID_PAD}px 0`,
       }}
     >
       <svg

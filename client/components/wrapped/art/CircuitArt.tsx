@@ -23,6 +23,10 @@ export default function CircuitArt({ location, season, children }: Props) {
         src={src}
         alt={`Circuit outline of ${location}`}
         onError={() => setFailedSrc(src)}
+        // An error that fires before hydration never reaches onError.
+        ref={(img) => {
+          if (img && img.complete && img.naturalWidth === 0) setFailedSrc(src)
+        }}
         style={{
           height: 196,
           width: '100%',

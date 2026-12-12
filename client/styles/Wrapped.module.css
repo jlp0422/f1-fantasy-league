@@ -223,6 +223,17 @@
   text-transform: uppercase;
 }
 
+/* Card controls */
+
+.control:focus-visible {
+  outline: 3px solid #ffcc00;
+  outline-offset: 2px;
+}
+
+.control {
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stripeSweep,
   .boardSettle,
