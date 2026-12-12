@@ -257,11 +257,23 @@ export const makeLeague = (
     },
   ]
 
+  // Finishing order each round: a fixed strength per team plus a small
+  // deterministic wobble, so team totals and consistency differ. Team 1 is
+  // third-weakest and teams 2 and 3 are the weakest, so with 12 or more teams
+  // the bottom of the table is not also the best-drafted or most consistent.
+  const strength = (driverId: number, round: number): number =>
+    ((Math.ceil(driverId / 2) - 1 + n - 3) % n) * 2 +
+    (driverId % 2) +
+    ((driverId * 11 + round * 5) % 5) * 2
+  const finishOrder = (round: number): number[] =>
+    Array.from({ length: driverCount }, (_, i) => i + 1).sort(
+      (a, b) => strength(a, round) - strength(b, round) || a - b
+    )
+
   const results: ResultRow[] = []
   for (let round = 1; round <= rounds; round++) {
     for (let driverId = 1; driverId <= driverCount; driverId++) {
-      // Rotating permutation of 1..2n, shifted by 3 places each round.
-      const finishPosition = ((driverId - 1 + 3 * round) % driverCount) + 1
+      const finishPosition = finishOrder(round).indexOf(driverId) + 1
       const dnf = !opts.noDnfs && (driverId * 5 + round * 3) % 11 === 0
       const swappedOut = driverId === 1 && round >= 2
       results.push(
