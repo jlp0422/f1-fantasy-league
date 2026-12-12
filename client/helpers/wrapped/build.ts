@@ -31,10 +31,10 @@ import type {
 } from './types'
 
 const FALLBACK_COLORS: TeamColors = {
-  primary: '#6b7280',
-  secondary: '#4b5563',
-  tertiary: '#9ca3af',
-  numberBackground: '#374151',
+  primary: '#2E3135',
+  secondary: '#F2F3F5',
+  tertiary: '#FFCC00',
+  numberBackground: '#1F2225',
 }
 
 const colorsFor = (season: string, team: TeamRef): TeamColors => {

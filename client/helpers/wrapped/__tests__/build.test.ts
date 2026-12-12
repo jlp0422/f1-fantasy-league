@@ -53,10 +53,10 @@ describe('buildWrapped', () => {
     const data = buildWrapped(input)
     const nobody = data.teams.find((t) => t.team.name === 'Nobody')
     expect(nobody?.colors).toEqual({
-      primary: '#6b7280',
-      secondary: '#4b5563',
-      tertiary: '#9ca3af',
-      numberBackground: '#374151',
+      primary: '#2E3135',
+      secondary: '#F2F3F5',
+      tertiary: '#FFCC00',
+      numberBackground: '#1F2225',
     })
   })
 
@@ -65,7 +65,7 @@ describe('buildWrapped', () => {
     input.teams[0] = { ...input.teams[0], name: 'Tanking for 2027' }
     const data = buildWrapped(input)
     const tanking = data.teams.find((t) => t.team.name === 'Tanking for 2027')
-    expect(tanking?.colors.primary).not.toBe('#6b7280')
+    expect(tanking?.colors.primary).not.toBe('#2E3135')
     expect(tanking?.colors.numberBackground).toBe('#06d6a0')
   })
 

@@ -86,6 +86,8 @@ const surname = (full: string): string => {
   const parts = full.trim().split(/\s+/)
   return parts[parts.length - 1]
 }
+const gapWord = (gap: number, dir: 'ahead' | 'behind'): string =>
+  gap === 0 ? 'level on points' : `${pts(gap)} ${dir}`
 const percent = (share: number): string => `${Math.round(share * 100)}%`
 const rounds = (ctx: CopyContext): number => ctx.arc.length
 const isTanking = (team: TeamRef | null): boolean =>
@@ -163,9 +165,11 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
       when: (c) =>
         c.position === 2 &&
         c.gapAhead !== null &&
+        c.gapAhead >= 1 &&
         c.gapAhead < 25 &&
         c.mvp.driverName !== '' &&
         c.gapBehind !== null &&
+        c.gapBehind >= 1 &&
         isTanking(c.teamBehind),
       text: (c) =>
         `${pts(
@@ -180,6 +184,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
       when: (c) =>
         c.position === 2 &&
         c.gapAhead !== null &&
+        c.gapAhead >= 1 &&
         c.gapAhead < 25 &&
         c.mvp.driverName !== '',
       text: (c) =>
@@ -190,7 +195,8 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         )} weekend.`,
     },
     {
-      when: (c) => c.gapBehind !== null && isTanking(c.teamBehind),
+      when: (c) =>
+        c.gapBehind !== null && c.gapBehind >= 1 && isTanking(c.teamBehind),
       text: (c) =>
         `Finished ${ordinal(c.position)}, ${pts(
           c.gapBehind as number
@@ -198,7 +204,10 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
     },
     {
       when: (c) =>
-        c.position === 1 && c.gapBehind !== null && c.teamBehind !== null,
+        c.position === 1 &&
+        c.gapBehind !== null &&
+        c.gapBehind >= 1 &&
+        c.teamBehind !== null,
       text: (c) =>
         `First place on ${pts(c.points)}, ${pts(
           c.gapBehind as number
@@ -208,6 +217,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
       when: (c) =>
         c.position > 1 &&
         c.gapAhead !== null &&
+        c.gapAhead >= 1 &&
         c.gapAhead <= 2 &&
         c.teamAhead !== null,
       text: (c) =>
@@ -219,6 +229,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
       when: (c) =>
         c.position > 1 &&
         c.gapBehind !== null &&
+        c.gapBehind >= 1 &&
         c.gapBehind <= 2 &&
         c.teamBehind !== null,
       text: (c) =>
@@ -227,11 +238,23 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         )} ahead of ${c.teamBehind?.name}. Close enough to hear them.`,
     },
     {
-      when: (c) => isLastPlace(c) && c.gapAhead !== null,
+      when: (c) => isLastPlace(c) && c.gapAhead !== null && c.gapAhead >= 1,
       text: (c) =>
         `Finished last, ${pts(c.gapAhead as number)} behind ${
           c.teamAhead?.name
         }. Somebody has to hold the table up.`,
+    },
+    {
+      // Tied totals: the table still orders the teams, but the gap is 0.
+      when: (c) =>
+        (c.gapAhead === 0 && c.teamAhead !== null) ||
+        (c.gapBehind === 0 && c.teamBehind !== null),
+      text: (c) => {
+        const other = c.gapAhead === 0 ? c.teamAhead : c.teamBehind
+        return `Finished ${ordinal(c.position)}, level on ${pts(
+          c.points
+        )} with ${other?.name}.`
+      },
     },
     {
       when: always,
@@ -285,7 +308,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         if (c.rivals.ahead !== null) {
           const a = c.rivals.ahead
           parts.push(
-            `${a.team.name}, ${pts(c.gapAhead ?? 0)} ahead (you won ${
+            `${a.team.name}, ${gapWord(c.gapAhead ?? 0, 'ahead')} (you won ${
               a.h2h.wins
             } of ${h2hRounds(a.h2h)} rounds against them)`
           )
@@ -293,7 +316,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         if (c.rivals.behind !== null) {
           const b = c.rivals.behind
           parts.push(
-            `${b.team.name}, ${pts(c.gapBehind ?? 0)} behind (you won ${
+            `${b.team.name}, ${gapWord(c.gapBehind ?? 0, 'behind')} (you won ${
               b.h2h.wins
             } of ${h2hRounds(b.h2h)} rounds against them)`
           )
@@ -557,15 +580,6 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
       },
     },
     {
-      when: (c) =>
-        c.swaps.length >= 3 && c.swaps.some((s) => s.pointsSince > 0),
-      text: (c) =>
-        `${count(c.swaps.length, 'swap')} in ${count(
-          rounds(c),
-          'round'
-        )}. Some of them were even good ideas.`,
-    },
-    {
       when: always,
       text: (c) => {
         const best = [...c.swaps].sort(
@@ -619,8 +633,16 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
       text: () => "See you at next year's draft. From here the only way is up.",
     },
     {
-      when: (c) => c.teamAhead !== null,
-      text: () => "See you at next year's draft. Maybe bring a plan.",
+      // Within 10 points of the place above.
+      when: (c) =>
+        c.gapAhead !== null &&
+        c.gapAhead >= 1 &&
+        c.gapAhead <= 10 &&
+        c.teamAhead !== null,
+      text: (c) =>
+        `${pts(c.gapAhead as number)} off ${
+          c.teamAhead?.name
+        }. See you at next year's draft. Maybe bring a plan.`,
     },
     {
       when: always,
@@ -804,9 +826,10 @@ const LEAGUE_TEMPLATES: Record<
 
   outro: [
     {
-      when: (c) => c.first.team.name !== '',
+      // The champions also had the biggest round of the year.
+      when: (c) => c.first.team.id === c.biggestWeekend.team.id,
       text: (c) =>
-        `${c.first.team.name} take the title. See you at next year's draft. Maybe bring a plan.`,
+        `${c.first.team.name} won the title and had the biggest round of the year. See you at next year's draft. Maybe bring a plan.`,
     },
     {
       when: always,

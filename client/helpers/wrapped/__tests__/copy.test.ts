@@ -252,6 +252,64 @@ describe('copyFor', () => {
     )
   })
 
+  it('words a tied total as level on points rather than a zero gap', () => {
+    const ahead = plainCtx({ gapAhead: 0 })
+    const behind = plainCtx({ gapBehind: 0 })
+    expect(copyFor('finish', ahead, '5-2026-finish')).toBe(
+      'Finished 5th, level on 120 points with Ahead Racing.'
+    )
+    expect(copyFor('finish', behind, '5-2026-finish')).toBe(
+      'Finished 5th, level on 120 points with Behind Racing.'
+    )
+    const second = plainCtx({
+      position: 2,
+      gapAhead: 0,
+      teamBehind: ref(6, 'Tanking for 2027', 'tanking-for-2027'),
+      gapBehind: 0,
+    })
+    for (const seed of ['a', 'b', 'c', 'd', 'e']) {
+      for (const c of [ahead, behind, second]) {
+        expect(copyFor('finish', c, seed)).not.toMatch(/\b0 points/)
+      }
+    }
+    const tiedRivals = plainCtx({ gapAhead: 0, gapBehind: 0 })
+    expect(copyFor('rivalry', tiedRivals, 'x')).not.toMatch(/\b0 points/)
+  })
+
+  it('only jokes in the outro where the data gives a hook', () => {
+    const plan = 'Maybe bring a plan'
+    const midTable = plainCtx() // 40 points off the team above
+    expect(copyFor('outro', midTable, '5-2026-outro')).toBe(
+      "See you at next year's draft."
+    )
+    const close = plainCtx({ gapAhead: 7 })
+    expect(copyFor('outro', close, '5-2026-outro')).toContain(plan)
+    const last = plainCtx({ teamBehind: null, gapBehind: null })
+    expect(copyFor('outro', last, '5-2026-outro')).toContain('only way is up')
+    const champs = plainCtx({
+      position: 1,
+      teamAhead: null,
+      gapAhead: null,
+    })
+    expect(copyFor('outro', champs, '5-2026-outro')).toContain('aiming at you')
+    expect(copyFor('outro', leagueCtx(), 'league-2026-outro')).toBe(
+      "See you at next year's draft."
+    )
+    const bigChamps = leagueCtx({
+      biggestWeekend: {
+        ...leagueCtx().biggestWeekend,
+        team: ref(1, 'Winners'),
+      },
+    })
+    expect(copyFor('outro', bigChamps, 'league-2026-outro')).toContain(plan)
+  })
+
+  it('does not claim swaps were good ideas', () => {
+    for (const t of copyTemplates.team.swaps) {
+      expect(t.text(richCtx())).not.toMatch(/good ideas/)
+    }
+  })
+
   it('writes shoutout copy that always includes a fact', () => {
     const ctx: ShoutoutContext = {
       ...plainCtx(),
