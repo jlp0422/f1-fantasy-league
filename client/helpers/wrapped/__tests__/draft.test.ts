@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeFixture } from '../__fixtures__/season'
 import { draftVerdict, swapImpact } from '../draft'
+import type { ResultRow } from '../types'
 
 // Season points per drafted driver in the fixture (all rows, any team):
 // d1 40, d2 39, d3 37, d4 34, d5 34, d6 15.5, d7 31, d8 28.
@@ -145,6 +146,90 @@ describe('swapImpact', () => {
     expect(swapImpact(input, 2).map((s) => s.inDriverName)).toEqual([
       'Alex Albon',
       'Charles Leclerc',
+    ])
+  })
+
+  it('covers only each stint when a driver is swapped in twice', () => {
+    const date = (round: number) =>
+      new Date(Date.UTC(2026, 2, 1 + (round - 1) * 14))
+        .toISOString()
+        .slice(0, 10)
+    const races = [1, 2, 3, 4, 5, 6].map((round) => ({
+      id: round,
+      round,
+      name: `Race ${round}`,
+      country: 'X',
+      location: 'X',
+      startDate: date(round),
+    }))
+    // Driver 2 scores round * 10 points every round. He is on team 1 except
+    // in round 4, when his row has no constructor.
+    const results: ResultRow[] = races.map(({ round }) => ({
+      raceId: round,
+      round,
+      constructorId: round === 4 ? null : 1,
+      driverId: 2,
+      driverName: 'Isack Hadjar',
+      finishPosition: 1,
+      finishPoints: round * 10,
+      gridPoints: 0,
+      gridDifference: 0,
+      isDnf: false,
+      driverNumber: 2,
+      imageUrl: null,
+    }))
+    const input = makeFixture({
+      races,
+      results,
+      swaps: [
+        // Given out of order on purpose. Back in before round 5.
+        {
+          constructorId: 1,
+          outDriverId: 7,
+          outDriverName: 'George Russell',
+          inDriverId: 2,
+          inDriverName: 'Isack Hadjar',
+          createdAt: '2026-04-19T12:00:00.000Z',
+        },
+        // Out before round 4 (replaced by driver 7).
+        {
+          constructorId: 1,
+          outDriverId: 2,
+          outDriverName: 'Isack Hadjar',
+          inDriverId: 7,
+          inDriverName: 'George Russell',
+          createdAt: '2026-04-05T12:00:00.000Z',
+        },
+        // In before round 2.
+        {
+          constructorId: 1,
+          outDriverId: 1,
+          outDriverName: 'Max Verstappen',
+          inDriverId: 2,
+          inDriverName: 'Isack Hadjar',
+          createdAt: '2026-03-08T12:00:00.000Z',
+        },
+      ],
+    })
+    expect(swapImpact(input, 1)).toEqual([
+      {
+        outDriverName: 'Max Verstappen',
+        inDriverName: 'Isack Hadjar',
+        firstRound: 2,
+        pointsSince: 50, // rounds 2 and 3
+      },
+      {
+        outDriverName: 'Isack Hadjar',
+        inDriverName: 'George Russell',
+        firstRound: null,
+        pointsSince: 0,
+      },
+      {
+        outDriverName: 'George Russell',
+        inDriverName: 'Isack Hadjar',
+        firstRound: 5,
+        pointsSince: 110, // rounds 5 and 6
+      },
     ])
   })
 })

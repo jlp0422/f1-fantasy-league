@@ -66,19 +66,50 @@ export const draftVerdict = (
   }
 }
 
-export const swapImpact = (input: WrappedInput, teamId: number): SwapImpact[] =>
-  input.swaps
+// The round of the first race starting on or after `createdAt`, or null if
+// there isn't one.
+const roundAtOrAfter = (
+  input: WrappedInput,
+  createdAt: string
+): number | null => {
+  const at = Date.parse(createdAt)
+  const rounds = input.races
+    .filter((race) => Date.parse(race.startDate) >= at)
+    .map((race) => race.round)
+  return rounds.length > 0 ? Math.min(...rounds) : null
+}
+
+// Each entry covers only its own stint: from the first race on or after the
+// swap, up to (not including) the round of the next swap that takes the same
+// driver back out of the team. A swap with no such race starts unbounded.
+export const swapImpact = (
+  input: WrappedInput,
+  teamId: number
+): SwapImpact[] => {
+  const swaps = input.swaps
     .filter((s) => s.constructorId === teamId)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-    .map((swap) => {
-      const rows = input.results.filter(
-        (r) => r.constructorId === teamId && r.driverId === swap.inDriverId
-      )
-      return {
-        outDriverName: swap.outDriverName ?? 'an empty seat',
-        inDriverName: swap.inDriverName,
-        firstRound:
-          rows.length > 0 ? Math.min(...rows.map((r) => r.round)) : null,
-        pointsSince: rows.reduce((total, r) => total + racePoints(r), 0),
-      }
-    })
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+  return swaps.map((swap, i) => {
+    const start = roundAtOrAfter(input, swap.createdAt) ?? -Infinity
+    const out = swaps
+      .slice(i + 1)
+      .find((later) => later.outDriverId === swap.inDriverId)
+    const end = out
+      ? roundAtOrAfter(input, out.createdAt) ?? Infinity
+      : Infinity
+    const rows = input.results.filter(
+      (r) =>
+        r.constructorId === teamId &&
+        r.driverId === swap.inDriverId &&
+        r.round >= start &&
+        r.round < end
+    )
+    return {
+      outDriverName: swap.outDriverName ?? 'an empty seat',
+      inDriverName: swap.inDriverName,
+      firstRound:
+        rows.length > 0 ? Math.min(...rows.map((r) => r.round)) : null,
+      pointsSince: rows.reduce((total, r) => total + racePoints(r), 0),
+    }
+  })
+}
