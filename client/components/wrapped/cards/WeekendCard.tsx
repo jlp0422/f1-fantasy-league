@@ -33,7 +33,7 @@ export default function WeekendCard({ team, data, kind }: Props) {
   const isBest = kind === 'best'
   const race = shortRace(weekend.raceName)
   const round = `R${weekend.round}`
-  const points = `+${fmt(weekend.points)}`
+  const points = `${weekend.points >= 0 ? '+' : ''}${fmt(weekend.points)}`
   const variant: LiveryVariant = isBest ? 0 : 1
   return (
     <StatCard

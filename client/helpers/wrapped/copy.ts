@@ -23,6 +23,8 @@ import type { CardKind, TeamRef, TeamWrapped } from './types'
 
 export type CopyContext = Omit<TeamWrapped, 'copy'> & {
   isComplete: boolean
+  // Real round numbers of the completed rounds (cancelled rounds are absent).
+  arcRounds: number[]
   teamAhead: TeamRef | null
   teamBehind: TeamRef | null
   teamCount: number
@@ -98,6 +100,12 @@ const tankingBehindLast = (ctx: CopyContext): boolean =>
   isTanking(ctx.teamBehind) && ctx.position + 1 === ctx.teamCount
 const isLastPlace = (ctx: CopyContext): boolean =>
   ctx.teamAhead !== null && ctx.teamBehind === null
+// " at the <race>", or nothing when the race has no name, so a blank name
+// never leaves a gap or a dangling "at the".
+const atRace = (raceName: string): string =>
+  raceName === '' ? '' : ` at the ${raceName}`
+const inPlace = (location: string): string =>
+  location === '' ? '' : ` in ${location}`
 const h2hRounds = (h: { wins: number; losses: number; ties: number }): number =>
   h.wins + h.losses + h.ties
 
@@ -106,6 +114,23 @@ const bustSwap = (ctx: CopyContext): SwapImpact | undefined =>
   ctx.draft.bust === null
     ? undefined
     : ctx.swaps.find((s) => s.outDriverName === ctx.draft.bust?.driverName)
+
+// The first completed round on or after a swap's start (a cancelled start
+// round is skipped), or null if there isn't one.
+const roundAhead = (ctx: CopyContext, swap: SwapImpact): number | null => {
+  if (swap.startRound === null) return null
+  const start = swap.startRound
+  const later = ctx.arcRounds.filter((r) => r >= start)
+  return later.length > 0 ? Math.min(...later) : null
+}
+
+// The last completed round before a swap's start, or null if there isn't one.
+const releasedAfter = (ctx: CopyContext, swap: SwapImpact): number | null => {
+  if (swap.startRound === null) return null
+  const start = swap.startRound
+  const before = ctx.arcRounds.filter((r) => r < start)
+  return before.length > 0 ? Math.max(...before) : null
+}
 
 // A driver dropped in one swap and brought back in a later one.
 const reversal = (
@@ -120,8 +145,8 @@ const reversal = (
       if (ctx.swaps[j].inDriverName === ctx.swaps[i].outDriverName) {
         return {
           name: ctx.swaps[i].outDriverName,
-          droppedRound: ctx.swaps[i].firstRound,
-          backRound: ctx.swaps[j].firstRound,
+          droppedRound: roundAhead(ctx, ctx.swaps[i]),
+          backRound: roundAhead(ctx, ctx.swaps[j]),
         }
       }
     }
@@ -147,7 +172,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         )}. Technically, that was the plan.`,
     },
     {
-      when: (c) => c.position === 1,
+      when: (c) => c.position === 1 && c.team.principal !== '',
       text: (c) =>
         `${c.team.name} won the league with ${pts(c.points)} over ${count(
           rounds(c),
@@ -170,7 +195,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         c.position === 2 &&
         c.gapAhead !== null &&
         c.gapAhead >= 1 &&
-        c.gapAhead < 25 &&
+        c.gapAhead <= c.mvp.bestRoundPoints &&
         c.mvp.driverName !== '' &&
         c.gapBehind !== null &&
         c.gapBehind >= 1 &&
@@ -189,7 +214,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         c.position === 2 &&
         c.gapAhead !== null &&
         c.gapAhead >= 1 &&
-        c.gapAhead < 25 &&
+        c.gapAhead <= c.mvp.bestRoundPoints &&
         c.mvp.driverName !== '',
       text: (c) =>
         `${pts(
@@ -334,7 +359,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
     {
       when: (c) => c.best.points >= c.leagueBestRoundPoints,
       text: (c) =>
-        `${pts(c.best.points)} at the ${c.best.raceName}, round ${
+        `${pts(c.best.points)}${atRace(c.best.raceName)}, round ${
           c.best.round
         }. The most anyone scored in one round all year.`,
     },
@@ -342,7 +367,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
       when: (c) => c.best.drivers.length > 0,
       text: (c) => {
         const top = [...c.best.drivers].sort((a, b) => b.points - a.points)[0]
-        return `${pts(c.best.points)} at the ${c.best.raceName}, round ${
+        return `${pts(c.best.points)}${atRace(c.best.raceName)}, round ${
           c.best.round
         }, with ${top.name} contributing ${fmt(top.points)}.`
       },
@@ -350,7 +375,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
     {
       when: always,
       text: (c) =>
-        `${pts(c.best.points)} at the ${c.best.raceName}, round ${
+        `${pts(c.best.points)}${atRace(c.best.raceName)}, round ${
           c.best.round
         }.`,
     },
@@ -360,28 +385,31 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
     {
       when: (c) => c.worst.points === 0,
       text: (c) =>
-        `Zero points at the ${c.worst.raceName}, round ${c.worst.round}. The yellow flag was for you.`,
+        `Zero points${atRace(c.worst.raceName)}, round ${
+          c.worst.round
+        }. The yellow flag was for you.`,
     },
     {
       when: (c) => c.worst.points > 0 && c.worst.points <= 5,
       text: (c) =>
-        `${pts(c.worst.points)} at the ${
+        `${pts(c.worst.points)}${atRace(
           c.worst.raceName
-        }, which rounds down to nothing.`,
+        )}, which rounds down to nothing.`,
     },
     {
       when: (c) =>
         c.dnfs.costliest !== null &&
+        c.worst.raceName !== '' &&
         c.dnfs.costliest.raceName === c.worst.raceName,
       text: (c) =>
-        `${pts(c.worst.points)} at the ${c.worst.raceName}, and ${
+        `${pts(c.worst.points)}${atRace(c.worst.raceName)}, and ${
           c.dnfs.costliest?.driverName
         } retired there too. Probably related.`,
     },
     {
       when: always,
       text: (c) =>
-        `${pts(c.worst.points)} at the ${c.worst.raceName}, round ${
+        `${pts(c.worst.points)}${atRace(c.worst.raceName)}, round ${
           c.worst.round
         }. Your toughest weekend of the year.`,
     },
@@ -445,10 +473,10 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
 
   draft: [
     {
-      // The bust was later swapped out, and we know the round.
+      // The bust was later swapped out after a completed round.
       when: (c) => {
         const s = bustSwap(c)
-        return s !== undefined && s.firstRound !== null && s.firstRound > 1
+        return s !== undefined && releasedAfter(c, s) !== null
       },
       text: (c) => {
         const s = bustSwap(c) as SwapImpact
@@ -456,7 +484,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         return `${bust.driverName}, taken ${ordinal(
           bust.pickNumber
         )}, was released after round ${
-          (s.firstRound as number) - 1
+          releasedAfter(c, s) as number
         }. No hard feelings, mostly.`
       },
     },
@@ -540,20 +568,21 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
     {
       when: (c) =>
         c.dnfs.costliest !== null &&
+        c.worst.raceName !== '' &&
         c.dnfs.costliest.raceName === c.worst.raceName,
       text: (c) =>
         `${count(c.dnfs.count, 'retirement')}. The costliest was ${
           c.dnfs.costliest?.driverName
-        } at the ${
-          c.dnfs.costliest?.raceName
-        }, on your toughest weekend of the year.`,
+        }${atRace(
+          c.dnfs.costliest?.raceName ?? ''
+        )}, on your toughest weekend of the year.`,
     },
     {
       when: (c) => c.dnfs.costliest !== null,
       text: (c) =>
         `${count(c.dnfs.count, 'retirement')}. The costliest was ${
           c.dnfs.costliest?.driverName
-        } at the ${c.dnfs.costliest?.raceName}.`,
+        }${atRace(c.dnfs.costliest?.raceName ?? '')}.`,
     },
     {
       when: always,
@@ -675,7 +704,7 @@ const SHOUTOUT_TEMPLATES: Template<ShoutoutContext>[] = [
     when: award('big-weekend'),
     text: (c) => {
       const w = c.best
-      return `${pts(w.points)} at the ${w.raceName}, round ${
+      return `${pts(w.points)}${atRace(w.raceName)}, round ${
         w.round
       }, their high point of the season.`
     },
@@ -683,7 +712,11 @@ const SHOUTOUT_TEMPLATES: Template<ShoutoutContext>[] = [
   {
     when: award('late-charger'),
     text: (c) => {
-      const stat = c.shoutout.stat.replace(' PTS', ' points')
+      // The stat reads "12.5 PTS"; spell it out so 1 reads "1 point".
+      const match = c.shoutout.stat.match(/^(-?\d+(?:\.\d+)?) PTS$/)
+      const stat = match
+        ? pts(Number(match[1]))
+        : c.shoutout.stat.replace(' PTS', ' points')
       return `${stat} scored over the final third of the season.`
     },
   },
@@ -811,9 +844,9 @@ const LEAGUE_TEMPLATES: Record<
       text: (c) =>
         `${c.biggestWeekend.team.name} scored ${pts(
           c.biggestWeekend.points
-        )} at the ${
+        )}${atRace(
           c.biggestWeekend.raceName
-        }, the biggest round of the year. They finished ${ordinal(
+        )}, the biggest round of the year. They finished ${ordinal(
           c.biggestWeekend.position
         )} anyway.`,
     },
@@ -822,9 +855,9 @@ const LEAGUE_TEMPLATES: Record<
       text: (c) =>
         `${c.biggestWeekend.team.name} scored ${pts(
           c.biggestWeekend.points
-        )} at the ${c.biggestWeekend.raceName} in ${
+        )}${atRace(c.biggestWeekend.raceName)}${inPlace(
           c.biggestWeekend.location
-        }, the biggest round of the year.`,
+        )}, the biggest round of the year.`,
     },
   ],
 

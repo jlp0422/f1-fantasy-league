@@ -326,13 +326,25 @@ const Wrapped = ({ data }: Props) => {
 
 export async function getServerSideProps(context: GetServerSidePropsContext) {
   const season = getSeasonParam(context)
-  const input = await fetchWrappedInput(season)
-
-  if (input.teams.length === 0 || input.results.length === 0) {
-    return { notFound: true }
+  let data: WrappedData
+  try {
+    const input = await fetchWrappedInput(season)
+    // A season with teams but no results is a real season that has not
+    // started; it shows the gate rather than a 404.
+    if (input.teams.length === 0) return { notFound: true }
+    data = buildWrapped(input)
+  } catch (error) {
+    console.error(`Failed to build wrapped for season ${season}`, error)
+    throw error
   }
 
-  const data = buildWrapped(input)
+  // Only a finished season is final, so only it is cached.
+  if (data.isComplete) {
+    context.res.setHeader(
+      'Cache-Control',
+      'public, s-maxage=3600, stale-while-revalidate=86400'
+    )
+  }
   return { props: { data } }
 }
 

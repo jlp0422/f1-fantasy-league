@@ -90,6 +90,7 @@ describe('swapImpact', () => {
     expect(impact[0]).toEqual({
       outDriverName: 'Lance Stroll',
       inDriverName: 'Alex Albon',
+      startRound: 2,
       firstRound: 2,
       pointsSince: 14,
     })
@@ -116,6 +117,7 @@ describe('swapImpact', () => {
       {
         outDriverName: 'an empty seat',
         inDriverName: 'Nobody Yet',
+        startRound: 2,
         firstRound: null,
         pointsSince: 0,
       },
@@ -215,21 +217,97 @@ describe('swapImpact', () => {
       {
         outDriverName: 'Max Verstappen',
         inDriverName: 'Isack Hadjar',
+        startRound: 2,
         firstRound: 2,
         pointsSince: 50, // rounds 2 and 3
       },
       {
         outDriverName: 'Isack Hadjar',
         inDriverName: 'George Russell',
+        startRound: 4,
         firstRound: null,
         pointsSince: 0,
       },
       {
         outDriverName: 'George Russell',
         inDriverName: 'Isack Hadjar',
+        startRound: 5,
         firstRound: 5,
         pointsSince: 110, // rounds 5 and 6
       },
     ])
+  })
+
+  it('gives a swap with no race on or after it an empty stint', () => {
+    // Albon scored for team 2 in round 2, but a swap made after the final
+    // race (or with no date) must not be credited with those points.
+    for (const createdAt of ['2027-01-01T00:00:00.000Z', '']) {
+      const input = makeFixture({
+        swaps: [
+          {
+            constructorId: 2,
+            outDriverId: 4,
+            outDriverName: 'Lance Stroll',
+            inDriverId: 9,
+            inDriverName: 'Alex Albon',
+            createdAt,
+          },
+        ],
+      })
+      expect(swapImpact(input, 2)).toEqual([
+        {
+          outDriverName: 'Lance Stroll',
+          inDriverName: 'Alex Albon',
+          startRound: null,
+          firstRound: null,
+          pointsSince: 0,
+        },
+      ])
+    }
+  })
+
+  it('reports the start round even when that race was cancelled', () => {
+    // Round 3 has no results (cancelled). A swap before it starts at round 3
+    // while the driver first scores in round 4.
+    const races = [1, 2, 3, 4].map((round) => ({
+      id: round,
+      round,
+      name: `Race ${round}`,
+      country: 'X',
+      location: 'X',
+      startDate: `2026-03-${String(round * 7).padStart(2, '0')}`,
+    }))
+    const results: ResultRow[] = [1, 2, 4].map((round) => ({
+      raceId: round,
+      round,
+      constructorId: 1,
+      driverId: 2,
+      driverName: 'Isack Hadjar',
+      finishPosition: 1,
+      finishPoints: 10,
+      gridPoints: 0,
+      gridDifference: 0,
+      isDnf: false,
+      driverNumber: 2,
+      imageUrl: null,
+    }))
+    const input = makeFixture({
+      races,
+      results,
+      swaps: [
+        {
+          constructorId: 1,
+          outDriverId: 1,
+          outDriverName: 'Max Verstappen',
+          inDriverId: 2,
+          inDriverName: 'Isack Hadjar',
+          createdAt: '2026-03-15T12:00:00.000Z',
+        },
+      ],
+    })
+    expect(swapImpact(input, 1)[0]).toMatchObject({
+      startRound: 3,
+      firstRound: 4,
+    })
   })
 })

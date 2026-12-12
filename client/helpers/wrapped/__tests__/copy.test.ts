@@ -53,7 +53,7 @@ const plainCtx = (over: Partial<CopyContext> = {}): CopyContext => ({
     points: 70,
     share: 0.4,
     driverNumber: 23,
-    imageUrl: null,
+    bestRoundPoints: 25,
   },
   draft: { steal: null, bust: null },
   placesGained: 0,
@@ -72,6 +72,7 @@ const plainCtx = (over: Partial<CopyContext> = {}): CopyContext => ({
     behind: { team: ref(6, 'Behind Racing'), h2h: h2h(2, 2) },
   },
   isComplete: true,
+  arcRounds: [1, 2, 3, 4],
   teamAhead: ref(4, 'Ahead Racing'),
   teamBehind: ref(6, 'Behind Racing'),
   teamCount: 8,
@@ -102,23 +103,27 @@ const richCtx = (): CopyContext =>
       {
         outDriverName: 'Lance Stroll',
         inDriverName: 'Alex Albon',
+        startRound: 2,
         firstRound: 2,
         pointsSince: 30,
       },
       {
         outDriverName: 'Alex Albon',
         inDriverName: 'Lance Stroll',
+        startRound: 5,
         firstRound: 5,
         pointsSince: 0,
       },
       {
         outDriverName: 'Isack Hadjar',
         inDriverName: 'Alex Albon',
+        startRound: 8,
         firstRound: 8,
         pointsSince: 12,
       },
     ],
     arc: [3, 2, 1, 2, 2, 2],
+    arcRounds: [1, 2, 3, 4, 5, 6, 7, 8],
     bestClimb: { driverName: 'Alex Albon', round: 12, from: 17, to: 6 },
     teamBehind: ref(6, 'Tanking for 2027', 'tanking-for-2027'),
     best: weekend(60),
@@ -182,6 +187,110 @@ describe('copyFor', () => {
     })
     expect(copyFor('finish', ctx, '5-2026-finish')).toContain('one decent')
     expect(copyFor('finish', ctx, '5-2026-finish')).toContain('Albon')
+  })
+
+  it('only says "one decent weekend" when the gap fits in the MVP best round', () => {
+    const base = {
+      position: 2,
+      teamAhead: ref(1, 'Leaders'),
+    }
+    const close = plainCtx({
+      ...base,
+      gapAhead: 9,
+      mvp: { ...plainCtx().mvp, bestRoundPoints: 9 },
+    })
+    expect(copyFor('finish', close, '5-2026-finish')).toContain('one decent')
+    const far = plainCtx({
+      ...base,
+      gapAhead: 9.5,
+      mvp: { ...plainCtx().mvp, bestRoundPoints: 9 },
+    })
+    expect(copyFor('finish', far, '5-2026-finish')).not.toContain('one decent')
+  })
+
+  it('does not name a blank principal for the champion', () => {
+    const ctx = plainCtx({
+      position: 1,
+      team: { ...ref(5, 'Mid Table'), principal: '' },
+    })
+    const text = copyFor('intro', ctx, '5-2026-intro')
+    expect(text).not.toContain('Principal')
+    expect(text).not.toMatch(/\s{2}| ,/)
+    const named = plainCtx({ position: 1 })
+    expect(copyFor('intro', named, '5-2026-intro')).toContain('Principal 5')
+  })
+
+  describe('release round for a swapped-out bust', () => {
+    const bustCtx = (startRound: number | null, arcRounds: number[]) =>
+      plainCtx({
+        arcRounds,
+        draft: {
+          steal: null,
+          bust: { driverName: 'Lance Stroll', pickNumber: 3, pointsRank: 20 },
+        },
+        swaps: [
+          {
+            outDriverName: 'Lance Stroll',
+            inDriverName: 'Alex Albon',
+            startRound,
+            firstRound: startRound,
+            pointsSince: 10,
+          },
+        ],
+      })
+
+    // Every template that could be picked for this context.
+    const candidates = (ctx: CopyContext): string[] =>
+      copyTemplates.team.draft
+        .slice(0, -1)
+        .filter((t) => t.when(ctx))
+        .map((t) => t.text(ctx))
+
+    it('names the last completed round before the swap', () => {
+      const texts = candidates(bustCtx(7, [1, 2, 3, 4, 6, 7]))
+      expect(texts.join(' ')).toContain('was released after round 6')
+    })
+
+    it('skips a cancelled round rather than naming it', () => {
+      // Round 5 was cancelled; the replacement's first scored round is 6.
+      const text = candidates(bustCtx(5, [1, 2, 3, 4, 6, 7])).join(' ')
+      expect(text).toContain('was released after round 4')
+      expect(text).not.toContain('round 5')
+    })
+
+    it('uses the plain variant when no round came before the swap', () => {
+      for (const ctx of [bustCtx(1, [1, 2, 3]), bustCtx(null, [1, 2, 3])]) {
+        const texts = candidates(ctx)
+        expect(texts.length).toBeGreaterThan(0)
+        expect(texts.join(' ')).toContain('was eventually released')
+        expect(texts.join(' ')).not.toMatch(/after round/)
+      }
+    })
+  })
+
+  it('says "ahead of round" with a completed round, not a cancelled one', () => {
+    const swap = (
+      out: string,
+      inn: string,
+      startRound: number
+    ): CopyContext['swaps'][number] => ({
+      outDriverName: out,
+      inDriverName: inn,
+      startRound,
+      firstRound: null,
+      pointsSince: 5,
+    })
+    const ctx = plainCtx({
+      arcRounds: [1, 2, 3, 4, 6, 7],
+      swaps: [
+        swap('Lance Stroll', 'Alex Albon', 5),
+        swap('Alex Albon', 'Lance Stroll', 7),
+      ],
+    })
+    const text = copyFor('swaps', ctx, 'x')
+    expect(text).toContain('You dropped Lance Stroll')
+    expect(text).toContain('ahead of round 6')
+    expect(text).not.toContain('round 5')
   })
 
   it('adds the tanking aside when the team behind was tanking', () => {
@@ -362,6 +471,27 @@ describe('copyFor', () => {
       },
     }
     expect(copyFor('shoutout', ctx, '5-2026-shoutout')).toContain('120')
+  })
+
+  it('pluralises the late-charger points', () => {
+    const copy = (stat: string) =>
+      copyFor(
+        'shoutout',
+        {
+          ...plainCtx(),
+          shoutout: {
+            teamId: 5,
+            award: 'late-charger',
+            title: 'Late charger',
+            stat,
+          },
+        },
+        '5-2026-shoutout'
+      )
+    expect(copy('1 PTS')).toBe(
+      '1 point scored over the final third of the season.'
+    )
+    expect(copy('12.5 PTS')).toContain('12.5 points scored')
   })
 
   it('writes league copy for each league kind', () => {

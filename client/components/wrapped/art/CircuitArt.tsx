@@ -94,10 +94,14 @@ function FallbackCircuit({
   )
 }
 
+// The Cloudinary circuit images are not uploaded yet (every season 404s), so
+// the generic SVG is rendered directly. Set this to true once they exist.
+export const CIRCUIT_IMAGES_AVAILABLE = false
+
 export default function CircuitArt({ location, season, children }: Props) {
   const src = getCloudinaryCircuitUrl(location, season, { format: 'png' })
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
-  if (!location || failedSrc === src) {
+  if (!CIRCUIT_IMAGES_AVAILABLE || !location || failedSrc === src) {
     return <FallbackCircuit location={location}>{children}</FallbackCircuit>
   }
 

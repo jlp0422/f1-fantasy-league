@@ -10,6 +10,10 @@ export interface Verdict {
 export interface SwapImpact {
   outDriverName: string
   inDriverName: string
+  // The round of the first race on or after the swap (it may have been
+  // cancelled), or null if there is none.
+  startRound: number | null
+  // The first round the incoming driver scored for the team in this stint.
   firstRound: number | null
   pointsSince: number
 }
@@ -81,16 +85,27 @@ const roundAtOrAfter = (
 
 // Each entry covers only its own stint: from the first race on or after the
 // swap, up to (not including) the round of the next swap that takes the same
-// driver back out of the team. A swap with no such race starts unbounded.
+// driver back out of the team. A swap with no race on or after it (after the
+// final race, or with no valid date) has an empty stint.
 export const swapImpact = (
   input: WrappedInput,
   teamId: number
 ): SwapImpact[] => {
+  // Swaps with an unreadable date sort last, so the order stays consistent.
+  const time = (createdAt: string): number => {
+    const t = Date.parse(createdAt)
+    return Number.isNaN(t) ? Infinity : t
+  }
   const swaps = input.swaps
     .filter((s) => s.constructorId === teamId)
-    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+    .sort((a, b) => {
+      const ta = time(a.createdAt)
+      const tb = time(b.createdAt)
+      return ta === tb ? 0 : ta < tb ? -1 : 1
+    })
   return swaps.map((swap, i) => {
-    const start = roundAtOrAfter(input, swap.createdAt) ?? -Infinity
+    const startRound = roundAtOrAfter(input, swap.createdAt)
+    const start = startRound ?? Infinity
     const out = swaps
       .slice(i + 1)
       .find((later) => later.outDriverId === swap.inDriverId)
@@ -107,6 +122,7 @@ export const swapImpact = (
     return {
       outDriverName: swap.outDriverName ?? 'an empty seat',
       inDriverName: swap.inDriverName,
+      startRound,
       firstRound:
         rows.length > 0 ? Math.min(...rows.map((r) => r.round)) : null,
       pointsSince: rows.reduce((total, r) => total + racePoints(r), 0),

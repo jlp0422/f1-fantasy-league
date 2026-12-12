@@ -122,14 +122,14 @@ const buildAwards = (input: WrappedInput): AwardDef[] => {
         const swaps = swapImpact(input, id).length
         return swaps > 0 ? swaps : null
       },
-      stat: (_, v) => `${v} SWAPS`,
+      stat: (_, v) => `${v} ${v === 1 ? 'SWAP' : 'SWAPS'}`,
     },
     {
       id: 'iron-man',
       title: 'Iron man',
       direction: 'low',
       metric: (id) => dnfs(input, id).count,
-      stat: (_, v) => `${v} DNFS`,
+      stat: (_, v) => `${v} ${v === 1 ? 'DNF' : 'DNFS'}`,
     },
     {
       id: 'comeback',
@@ -140,7 +140,7 @@ const buildAwards = (input: WrappedInput): AwardDef[] => {
         const gain = standings[id][midIndex] - (position.get(id) as number)
         return gain > 0 ? gain : null
       },
-      stat: (_, v) => `+${v} PLACES`,
+      stat: (_, v) => `+${v} ${v === 1 ? 'PLACE' : 'PLACES'}`,
     },
   ]
 }

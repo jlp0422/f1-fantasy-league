@@ -262,7 +262,36 @@ describe('buildWrapped', () => {
   it('returns an empty shape when no round has results', () => {
     const data = buildWrapped(makeFixture({ results: [] }))
     expect(data.roundsCompleted).toBe(0)
+    // Teams and races but no results: not complete, so the page shows the gate.
+    expect(data.isComplete).toBe(false)
     expect(data.teams).toEqual([])
     expect(JSON.parse(JSON.stringify(data))).toEqual(data)
+  })
+
+  it('never writes broken copy when principals and race names are blank', () => {
+    const input = makeLeague(6, 5)
+    input.teams = input.teams.map((t) => ({ ...t, principal: '' }))
+    input.races = input.races.map((r) => ({
+      ...r,
+      name: '',
+      location: '',
+    }))
+    const data = buildWrapped(input)
+    const texts: string[] = [
+      ...data.teams.flatMap((t) => Object.values(t.copy)),
+      ...data.shoutouts.map((s) => s.copy),
+      ...Object.values(data.league.copy),
+    ].filter((t): t is string => typeof t === 'string')
+    expect(texts.length).toBeGreaterThan(20)
+    for (const text of texts) {
+      expect(text).not.toMatch(/ {2}| ,|undefined/)
+      expect(text).toBe(text.trim())
+    }
+    expect(data.teams[0].copy.intro).not.toContain('Principal')
+  })
+
+  it('does not return a gate-blocking empty shape for a season with no races', () => {
+    const data = buildWrapped(makeFixture({ races: [], results: [] }))
+    expect(data.isComplete).toBe(false)
   })
 })

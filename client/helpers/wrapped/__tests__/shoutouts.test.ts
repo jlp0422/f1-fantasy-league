@@ -72,9 +72,9 @@ describe('assignShoutouts', () => {
     expect(byAward.get('draft-genius')).toMatch(/^PICK \d+$/)
     expect(byAward.get('mr-consistent')).toMatch(/^±\d+(\.\d)?$/)
     expect(byAward.get('boom-or-bust')).toMatch(/^±\d+(\.\d)?$/)
-    expect(byAward.get('wheeler-dealer')).toBe('1 SWAPS')
-    expect(byAward.get('iron-man')).toMatch(/^\d+ DNFS$/)
-    expect(byAward.get('comeback')).toMatch(/^\+\d+ PLACES$/)
+    expect(byAward.get('wheeler-dealer')).toBe('1 SWAP')
+    expect(byAward.get('iron-man')).toMatch(/^\d+ DNFS?$/)
+    expect(byAward.get('comeback')).toMatch(/^\+\d+ PLACES?$/)
   })
 
   it('gives wheeler-dealer to the only team that swapped', () => {

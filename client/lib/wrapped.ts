@@ -39,6 +39,7 @@ export const fetchWrappedInput = async (
       .from('driver_race_result')
       .select(wrappedResultColumns)
       .eq('race.season.year', season)
+      .order('id', { ascending: true })
       .limit(2000)
       .returns<RawResult[]>(),
     supabase

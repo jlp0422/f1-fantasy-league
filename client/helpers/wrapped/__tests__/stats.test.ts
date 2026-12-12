@@ -199,20 +199,36 @@ describe('mvp', () => {
     expect(m.share).toBeCloseTo(0.54, 2)
   })
 
-  it('carries the top driver number and image url', () => {
+  it('carries the top driver number', () => {
     const f = makeFixture()
     const top = f.results.find((r) => r.driverName === 'Charles Leclerc')
-    const withImage = {
-      ...f,
-      results: f.results.map((r) =>
-        r.driverId === top?.driverId
-          ? { ...r, imageUrl: 'https://example.com/lec.png' }
-          : r
-      ),
+    expect(mvp(f, 2).driverNumber).toBe(top?.driverNumber)
+  })
+
+  it('reports the top driver best single-round points for the team', () => {
+    // Leclerc scored 17 in round 1 and 20 in round 2.
+    expect(mvp(makeFixture(), 2).bestRoundPoints).toBe(20)
+    // Only the team's own rows count: Stroll's 16 with no constructor is out.
+    const f = makeFixture({
+      results: [
+        row(1, 1, 5, 8),
+        row(2, 1, 5, 12),
+        row(3, 1, 5, 30, { constructorId: null }),
+        row(1, 1, 6, 3),
+      ],
+    })
+    const m = mvp(f, 1)
+    expect(m.driverName).toBe('Driver 5')
+    expect(m.points).toBe(20)
+    expect(m.bestRoundPoints).toBe(12)
+  })
+
+  it('breaks an MVP tie on the lower driverId, whatever the row order', () => {
+    const rows = [row(1, 1, 9, 10), row(1, 1, 4, 10), row(2, 1, 7, 10)]
+    for (const results of [rows, [...rows].reverse()]) {
+      const m = mvp(makeFixture({ results }), 1)
+      expect(m.driverName).toBe('Driver 4')
     }
-    const m = mvp(withImage, 2)
-    expect(m.driverNumber).toBe(top?.driverNumber)
-    expect(m.imageUrl).toBe('https://example.com/lec.png')
   })
 
   it('does not count the null-constructor row for the team', () => {
@@ -340,7 +356,7 @@ describe('dnfs', () => {
     expect(dnfs(f, 1).count).toBe(2)
   })
 
-  it('picks the DNF in the team lowest-scoring round, first driver on a tie', () => {
+  it('picks the DNF in the team lowest-scoring round, lowest driverId on a tie', () => {
     const f = makeFixture({
       results: [
         row(1, 1, 1, 20),
@@ -357,5 +373,17 @@ describe('dnfs', () => {
       driverName: 'Driver 4',
       round: 2,
     })
+  })
+
+  it('breaks a costliest-DNF tie on the lower driverId, whatever the row order', () => {
+    const rows = [
+      row(1, 1, 8, 0, { isDnf: true }),
+      row(1, 1, 3, 0, { isDnf: true }),
+      row(2, 1, 5, 9),
+    ]
+    for (const results of [rows, [...rows].reverse()]) {
+      const d = dnfs(makeFixture({ results }), 1)
+      expect(d.costliest?.driverName).toBe('Driver 3')
+    }
   })
 })

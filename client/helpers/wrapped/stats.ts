@@ -140,6 +140,8 @@ export const weekends = (
   return { best, worst }
 }
 
+// The top scorer for the team. On equal points the lower driverId wins, so
+// the result never depends on row order.
 export const mvp = (
   input: WrappedInput,
   teamId: number
@@ -148,40 +150,57 @@ export const mvp = (
   points: number
   share: number
   driverNumber: number | null
-  imageUrl: string | null
+  // The most this driver scored for the team in a single round.
+  bestRoundPoints: number
 } => {
   interface Entry {
+    driverId: number
     driverName: string
     points: number
     driverNumber: number | null
-    imageUrl: string | null
+    byRound: Map<number, number>
   }
   const byDriver = new Map<number, Entry>()
   for (const r of teamRows(input, teamId)) {
     const entry = byDriver.get(r.driverId) ?? {
+      driverId: r.driverId,
       driverName: r.driverName,
       points: 0,
       driverNumber: null,
-      imageUrl: null,
+      byRound: new Map<number, number>(),
     }
     entry.points += racePoints(r)
+    entry.byRound.set(
+      r.round,
+      (entry.byRound.get(r.round) ?? 0) + racePoints(r)
+    )
     entry.driverNumber = entry.driverNumber ?? r.driverNumber
-    entry.imageUrl = entry.imageUrl ?? r.imageUrl
     byDriver.set(r.driverId, entry)
   }
-  let top: Entry = {
-    driverName: '',
-    points: 0,
-    driverNumber: null,
-    imageUrl: null,
+  const entries = Array.from(byDriver.values())
+  const total = sum(entries.map((e) => e.points))
+  if (entries.length === 0) {
+    return {
+      driverName: '',
+      points: 0,
+      share: 0,
+      driverNumber: null,
+      bestRoundPoints: 0,
+    }
   }
-  let first = true
-  byDriver.forEach((entry) => {
-    if (first || entry.points > top.points) top = entry
-    first = false
-  })
-  const total = sum(Array.from(byDriver.values()).map((e) => e.points))
-  return { ...top, share: total > 0 ? top.points / total : 0 }
+  const top = entries.reduce((best, e) =>
+    e.points > best.points ||
+    (e.points === best.points && e.driverId < best.driverId)
+      ? e
+      : best
+  )
+  return {
+    driverName: top.driverName,
+    points: top.points,
+    share: total > 0 ? top.points / total : 0,
+    driverNumber: top.driverNumber,
+    bestRoundPoints: Math.max(...Array.from(top.byRound.values())),
+  }
 }
 
 export const placesGained = (input: WrappedInput, teamId: number): number =>
@@ -251,7 +270,7 @@ export const headToHead = (
 }
 
 // The costliest DNF is in the DNF round where the team scored fewest points
-// (earliest round on a tie, first driver in result order if there are several).
+// (earliest round on a tie, lowest driverId if there are several).
 export const dnfs = (
   input: WrappedInput,
   teamId: number
@@ -268,7 +287,9 @@ export const dnfs = (
   const worstRound = dnfRounds.reduce((best, round) =>
     byRound[round][teamId] < byRound[best][teamId] ? round : best
   )
-  const row = dnfRows.find((r) => r.round === worstRound) as ResultRow
+  const row = dnfRows
+    .filter((r) => r.round === worstRound)
+    .reduce((best, r) => (r.driverId < best.driverId ? r : best))
   const race = input.races.find((r) => r.round === worstRound)
   return {
     count: dnfRows.length,

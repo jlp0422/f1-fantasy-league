@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import LiveryCar from '../art/LiveryCar'
 import Chequer from '../art/Chequer'
 import { BOARD, CHALK, FONT_BOARD } from '../tokens'
@@ -16,18 +15,8 @@ import {
 import type { CardProps } from './shared'
 import type { TeamColors } from '@/helpers/wrapped'
 
-// Helmet in team colours with the driver's headshot cropped into the visor.
-function Helmet({
-  colors,
-  imageUrl,
-  name,
-}: {
-  colors: TeamColors
-  imageUrl: string | null
-  name: string
-}) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null)
-  const showImage = imageUrl !== null && failedUrl !== imageUrl
+// Helmet in team colours.
+function Helmet({ colors }: { colors: TeamColors }) {
   return (
     <div
       style={{ position: 'relative', width: 190, height: 170, flex: 'none' }}
@@ -59,38 +48,6 @@ function Helmet({
           fill={BOARD}
         />
       </svg>
-      {showImage && (
-        <div
-          style={{
-            position: 'absolute',
-            left: 74,
-            top: 58,
-            width: 98,
-            height: 28,
-            overflow: 'hidden',
-            borderRadius: '10px 6px 6px 10px',
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={imageUrl}
-            alt={`${name}, in the helmet visor`}
-            onError={() => setFailedUrl(imageUrl)}
-            // An error that fires before hydration never reaches onError.
-            ref={(img) => {
-              if (img && img.complete && img.naturalWidth === 0) {
-                setFailedUrl(imageUrl)
-              }
-            }}
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              objectPosition: 'center 22%',
-            }}
-          />
-        </div>
-      )}
     </div>
   )
 }
@@ -126,8 +83,9 @@ export default function MvpCard({ team }: CardProps) {
           gap: 14,
         }}
       >
-        <Helmet colors={colors} imageUrl={mvp.imageUrl} name={mvp.driverName} />
+        <Helmet colors={colors} />
         <div
+          role='img'
           aria-label={`Race number ${plate}`}
           style={{
             width: 112,

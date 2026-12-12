@@ -184,6 +184,7 @@ export const buildWrapped = (input: WrappedInput): WrappedData => {
       const ctx: CopyContext = {
         ...base,
         isComplete,
+        arcRounds: rounds,
         teamAhead: aheadOrder === null ? null : teamFor(aheadOrder.teamId),
         teamBehind: behindOrder === null ? null : teamFor(behindOrder.teamId),
         teamCount: order.length,
