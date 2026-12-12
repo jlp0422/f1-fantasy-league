@@ -139,6 +139,7 @@ describe('weekends', () => {
     expect(w.best.points).toBe(40.5)
     expect(w.best.raceName).toBe('Australian Grand Prix')
     expect(w.best.country).toBe('Australia')
+    expect(w.best.location).toBe('Melbourne')
     expect(w.worst.round).toBe(2)
     expect(w.worst.points).toBe(38.5)
     expect(w.worst.raceName).toBe('Chinese Grand Prix')
@@ -196,6 +197,22 @@ describe('mvp', () => {
     expect(m.driverName).toBe('Charles Leclerc')
     expect(m.points).toBe(37)
     expect(m.share).toBeCloseTo(0.54, 2)
+  })
+
+  it('carries the top driver number and image url', () => {
+    const f = makeFixture()
+    const top = f.results.find((r) => r.driverName === 'Charles Leclerc')
+    const withImage = {
+      ...f,
+      results: f.results.map((r) =>
+        r.driverId === top?.driverId
+          ? { ...r, imageUrl: 'https://example.com/lec.png' }
+          : r
+      ),
+    }
+    const m = mvp(withImage, 2)
+    expect(m.driverNumber).toBe(top?.driverNumber)
+    expect(m.imageUrl).toBe('https://example.com/lec.png')
   })
 
   it('does not count the null-constructor row for the team', () => {
@@ -304,6 +321,7 @@ describe('dnfs', () => {
       costliest: {
         raceName: 'Australian Grand Prix',
         driverName: 'Oscar Piastri',
+        round: 1,
       },
     })
   })
@@ -337,6 +355,7 @@ describe('dnfs', () => {
     expect(d.costliest).toEqual({
       raceName: 'Chinese Grand Prix',
       driverName: 'Driver 4',
+      round: 2,
     })
   })
 })

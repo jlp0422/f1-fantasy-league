@@ -21,6 +21,7 @@ const weekend = (points: number, round = 3): WeekendStat => ({
   round,
   raceName: 'Monaco Grand Prix',
   country: 'Monaco',
+  location: 'Monaco',
   points,
   drivers: [{ name: 'Alex Albon', points, finish: 4, grid: 9 }],
 })
@@ -47,7 +48,13 @@ const plainCtx = (over: Partial<CopyContext> = {}): CopyContext => ({
   gapBehind: 30,
   best: weekend(30),
   worst: weekend(15, 2),
-  mvp: { driverName: 'Alex Albon', points: 70, share: 0.4 },
+  mvp: {
+    driverName: 'Alex Albon',
+    points: 70,
+    share: 0.4,
+    driverNumber: 23,
+    imageUrl: null,
+  },
   draft: { steal: null, bust: null },
   placesGained: 0,
   dnfs: { count: 0, costliest: null },
@@ -84,7 +91,11 @@ const richCtx = (): CopyContext =>
     placesGained: 41,
     dnfs: {
       count: 2,
-      costliest: { raceName: 'Monaco Grand Prix', driverName: 'Lance Stroll' },
+      costliest: {
+        raceName: 'Monaco Grand Prix',
+        driverName: 'Lance Stroll',
+        round: 6,
+      },
     },
     swaps: [
       {

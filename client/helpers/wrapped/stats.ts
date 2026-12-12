@@ -5,6 +5,7 @@ export interface WeekendStat {
   round: number
   raceName: string
   country: string
+  location: string
   points: number
   drivers: {
     name: string
@@ -103,6 +104,7 @@ const weekendStat = (
     round,
     raceName: race?.name ?? '',
     country: race?.country ?? '',
+    location: race?.location ?? '',
     points: sum(roundRows.map(racePoints)),
     drivers: roundRows.map((r) => {
       const dnf = isDnfRow(r)
@@ -141,17 +143,38 @@ export const weekends = (
 export const mvp = (
   input: WrappedInput,
   teamId: number
-): { driverName: string; points: number; share: number } => {
-  const byDriver = new Map<number, { driverName: string; points: number }>()
+): {
+  driverName: string
+  points: number
+  share: number
+  driverNumber: number | null
+  imageUrl: string | null
+} => {
+  interface Entry {
+    driverName: string
+    points: number
+    driverNumber: number | null
+    imageUrl: string | null
+  }
+  const byDriver = new Map<number, Entry>()
   for (const r of teamRows(input, teamId)) {
     const entry = byDriver.get(r.driverId) ?? {
       driverName: r.driverName,
       points: 0,
+      driverNumber: null,
+      imageUrl: null,
     }
     entry.points += racePoints(r)
+    entry.driverNumber = entry.driverNumber ?? r.driverNumber
+    entry.imageUrl = entry.imageUrl ?? r.imageUrl
     byDriver.set(r.driverId, entry)
   }
-  let top = { driverName: '', points: 0 }
+  let top: Entry = {
+    driverName: '',
+    points: 0,
+    driverNumber: null,
+    imageUrl: null,
+  }
   let first = true
   byDriver.forEach((entry) => {
     if (first || entry.points > top.points) top = entry
@@ -234,7 +257,7 @@ export const dnfs = (
   teamId: number
 ): {
   count: number
-  costliest: { raceName: string; driverName: string } | null
+  costliest: { raceName: string; driverName: string; round: number } | null
 } => {
   const dnfRows = teamRows(input, teamId).filter(isDnfRow)
   if (dnfRows.length === 0) return { count: 0, costliest: null }
@@ -249,6 +272,10 @@ export const dnfs = (
   const race = input.races.find((r) => r.round === worstRound)
   return {
     count: dnfRows.length,
-    costliest: { raceName: race?.name ?? '', driverName: row.driverName },
+    costliest: {
+      raceName: race?.name ?? '',
+      driverName: row.driverName,
+      round: worstRound,
+    },
   }
 }
