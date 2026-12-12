@@ -59,7 +59,7 @@ export default function ArcCard({ team, data }: CardProps) {
           style={{
             margin: '6px 24px 0',
             fontFamily:
-              'var(--font-board), "Big Shoulders Display", sans-serif',
+              'var(--font-board, "Big Shoulders Display"), sans-serif',
             fontWeight: 900,
             fontSize: 44,
             lineHeight: 0.95,

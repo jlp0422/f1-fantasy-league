@@ -15,6 +15,6 @@ export const YELLOW_FLAG = '#FFD400'
 export const MARSHAL = '#FFCC00'
 
 export const FONT_BOARD =
-  "var(--font-board), 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif"
+  "var(--font-board, 'Big Shoulders Display'), 'Arial Narrow', Impact, sans-serif"
 export const FONT_BODY =
-  "var(--font-body), 'Saira Condensed', 'Arial Narrow', sans-serif"
+  "var(--font-body, 'Saira Condensed'), 'Arial Narrow', sans-serif"

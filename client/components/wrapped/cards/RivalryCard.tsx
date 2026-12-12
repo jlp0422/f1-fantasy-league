@@ -92,7 +92,7 @@ export default function RivalryCard({ team, data }: CardProps) {
               background: DRS_GREEN,
               color: SCREEN,
               fontFamily:
-                'var(--font-board), "Big Shoulders Display", sans-serif',
+                'var(--font-board, "Big Shoulders Display"), sans-serif',
               fontWeight: 900,
               fontSize: 18,
               padding: '2px 8px',

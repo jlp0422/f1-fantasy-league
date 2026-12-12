@@ -1,19 +1,267 @@
+import Chequer from '@/components/wrapped/art/Chequer'
+import { TeamPicker, cardFor, cardInk } from '@/components/wrapped/cards'
+import { readableInk } from '@/components/wrapped/Livery'
+import StoryPlayer from '@/components/wrapped/StoryPlayer'
+import {
+  CHALK,
+  FONT_BOARD,
+  FONT_BODY,
+  MUTED,
+} from '@/components/wrapped/tokens'
 import { getSeasonParam } from '@/helpers/utils'
 import { buildWrapped } from '@/helpers/wrapped'
 import type { WrappedData } from '@/helpers/wrapped'
+import {
+  buildLeagueSequence,
+  buildSequence,
+  resolveInitialTeam,
+} from '@/helpers/wrapped/story'
+import type { Selection } from '@/helpers/wrapped/story'
 import { fetchWrappedInput } from '@/lib/wrapped'
+import { IDENTITY_KEY } from '@/pages/[season]/identity'
+import styles from '@/styles/Wrapped.module.css'
 import { GetServerSidePropsContext } from 'next'
+import { Big_Shoulders_Display, Saira_Condensed } from 'next/font/google'
+import Head from 'next/head'
+import Link from 'next/link'
+import { useEffect, useMemo, useState } from 'react'
+
+const board = Big_Shoulders_Display({
+  subsets: ['latin'],
+  weight: ['700', '900'],
+  variable: '--font-board',
+  display: 'swap',
+})
+const body = Saira_Condensed({
+  subsets: ['latin'],
+  weight: ['400', '600'],
+  variable: '--font-body',
+  display: 'swap',
+})
 
 interface Props {
   data: WrappedData
 }
 
-const Wrapped = ({ data }: Props) => (
-  <pre>
-    roundsCompleted: {data.roundsCompleted}
-    {'\n'}totalRounds: {data.totalRounds}
-  </pre>
+const Gate = ({ season }: { season: string }) => (
+  <div className={styles.gate}>
+    <Chequer size={22} />
+    <div
+      style={{
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        padding: '0 28px',
+      }}
+    >
+      <h1
+        style={{
+          margin: 0,
+          fontFamily: FONT_BOARD,
+          fontWeight: 900,
+          fontSize: 56,
+          lineHeight: 0.92,
+          textTransform: 'uppercase',
+        }}
+      >
+        Wrapped unlocks after the final round
+      </h1>
+      <p
+        style={{
+          margin: '16px 0 0',
+          fontFamily: FONT_BODY,
+          fontSize: 20,
+          color: MUTED,
+        }}
+      >
+        Come back when the season is done.
+      </p>
+      <Link
+        href={`/${season}/standings`}
+        style={{
+          marginTop: 28,
+          alignSelf: 'flex-start',
+          display: 'inline-flex',
+          alignItems: 'center',
+          minHeight: 44,
+          padding: '0 20px',
+          borderRadius: 4,
+          background: CHALK,
+          color: '#1F2225',
+          fontFamily: FONT_BOARD,
+          fontWeight: 900,
+          fontSize: 18,
+          textTransform: 'uppercase',
+          textDecoration: 'none',
+        }}
+      >
+        See standings
+      </Link>
+    </div>
+  </div>
 )
+
+const Wrapped = ({ data }: Props) => {
+  const { season } = data
+  const [ready, setReady] = useState(false)
+  const [selection, setSelection] = useState<Selection | null>(null)
+  const [yourTeamId, setYourTeamId] = useState<number | null>(null)
+  const [runKey, setRunKey] = useState(0)
+  const [index, setIndex] = useState(0)
+
+  // localStorage is only read after mount so the server and first client
+  // render match.
+  useEffect(() => {
+    const id = resolveInitialTeam(
+      localStorage.getItem(IDENTITY_KEY),
+      season,
+      data.teams.map((t) => t.team.id)
+    )
+    setYourTeamId(id)
+    setSelection(id)
+    setReady(true)
+  }, [season, data.teams])
+
+  const team = useMemo(
+    () =>
+      typeof selection === 'number'
+        ? data.teams.find((t) => t.team.id === selection) ?? null
+        : null,
+    [selection, data.teams]
+  )
+
+  const sequence = useMemo(() => {
+    if (selection === null) return []
+    if (selection === 'league' || !team) return buildLeagueSequence(data)
+    return buildSequence(team, data)
+  }, [selection, team, data])
+
+  const restart = () => {
+    setIndex(0)
+    setRunKey((k) => k + 1)
+  }
+
+  const choose = (next: Selection) => {
+    setSelection(next)
+    restart()
+  }
+
+  const cards = sequence.map((c) =>
+    cardFor(c.kind, {
+      team,
+      data,
+      shoutoutIndex: c.shoutoutIndex,
+      onRestart: restart,
+    })
+  )
+  const current = sequence[Math.min(index, sequence.length - 1)]
+  const ink = current
+    ? cardInk(current.kind, {
+        team,
+        data,
+        shoutoutIndex: current.shoutoutIndex,
+      })
+    : 'light'
+
+  const fonts = `${board.variable} ${body.variable}`
+  const head = (
+    <Head>
+      <title>{`${season} Wrapped`}</title>
+    </Head>
+  )
+
+  if (!data.isComplete) {
+    return (
+      <div className={`${styles.page} ${fonts}`}>
+        {head}
+        <div className={styles.frame}>
+          <Gate season={season} />
+        </div>
+      </div>
+    )
+  }
+
+  const picking = selection === null
+
+  return (
+    <div className={`${styles.page} ${fonts}`}>
+      {head}
+      <div
+        className={styles.frame}
+        // Hidden until the stored team has been looked up, so a returning
+        // viewer never sees the picker flash. It is still in the server HTML.
+        style={ready ? undefined : { visibility: 'hidden' }}
+        aria-hidden={ready ? undefined : true}
+      >
+        {picking ? (
+          <TeamPicker data={data} onSelect={choose} yourTeamId={yourTeamId} />
+        ) : (
+          <StoryPlayer
+            key={`${selection}-${runKey}`}
+            cards={cards}
+            season={season}
+            ink={ink}
+            index={index}
+            onIndexChange={setIndex}
+          />
+        )}
+      </div>
+
+      {!picking && (
+        <div className={styles.desktopControls}>
+          <div className={styles.navButtons}>
+            <button
+              type='button'
+              className={styles.navButton}
+              disabled={index <= 0}
+              onClick={() => setIndex(Math.max(index - 1, 0))}
+            >
+              Previous
+            </button>
+            <button
+              type='button'
+              className={styles.navButton}
+              disabled={index >= sequence.length - 1}
+              onClick={() => setIndex(Math.min(index + 1, sequence.length - 1))}
+            >
+              Next
+            </button>
+          </div>
+          <div className={styles.chips} role='group' aria-label='Choose a team'>
+            <button
+              type='button'
+              className={styles.chip}
+              aria-pressed={selection === 'league'}
+              style={{ background: CHALK, color: '#1F2225' }}
+              onClick={() => choose('league')}
+            >
+              Whole league
+            </button>
+            {data.teams.map((t) => (
+              <button
+                key={t.team.id}
+                type='button'
+                className={styles.chip}
+                aria-pressed={selection === t.team.id}
+                style={{
+                  background: t.colors.primary,
+                  color:
+                    readableInk(t.colors.primary) === 'dark'
+                      ? '#1F2225'
+                      : CHALK,
+                }}
+                onClick={() => choose(t.team.id)}
+              >
+                {t.team.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
 
 export async function getServerSideProps(context: GetServerSidePropsContext) {
   const season = getSeasonParam(context)

@@ -11,6 +11,8 @@ interface Props {
   season: string
   ink: 'dark' | 'light'
   onIndexChange?: (index: number) => void
+  // Optional external control: when this changes the player jumps to it.
+  index?: number
 }
 
 export const CARD_DURATION_MS = 7000
@@ -37,6 +39,7 @@ export default function StoryPlayer({
   season,
   ink,
   onIndexChange,
+  index: requestedIndex,
 }: Props) {
   const total = cards.length
   const [state, dispatch] = useReducer(
@@ -84,6 +87,12 @@ export default function StoryPlayer({
       )
     }
   }, [autoplay, paused, index])
+
+  useEffect(() => {
+    if (requestedIndex !== undefined) {
+      dispatch({ type: 'goto', index: requestedIndex })
+    }
+  }, [requestedIndex])
 
   const onIndexChangeRef = useRef(onIndexChange)
   useEffect(() => {
