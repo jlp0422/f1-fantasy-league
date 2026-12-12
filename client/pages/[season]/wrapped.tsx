@@ -25,7 +25,7 @@ import { Big_Shoulders_Display, Saira_Condensed } from 'next/font/google'
 import Head from 'next/head'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 const board = Big_Shoulders_Display({
   subsets: ['latin'],
@@ -104,10 +104,16 @@ const Gate = ({ season }: { season: string }) => (
   </div>
 )
 
-// Cards are laid out for a 390x844 phone. On desktop the frame is smaller, so
-// the content keeps that logical size and is scaled down to the frame's height
-// (the stylesheet applies the transform from 768px up; mobile stays 1:1).
+// Cards are laid out for a 390x844 phone. The frame (full-screen on mobile, a
+// 9:16 card on desktop) scales that stage to fit: s = min(w/390, h/844). The
+// stage is rendered at (w/s) x (h/s) logical px, so it is never smaller than
+// 390x844 (nothing clips) and never leaves gutters; cards that size
+// themselves to 100% just get the extra room.
+const LOGICAL_WIDTH = 390
 const LOGICAL_HEIGHT = 844
+
+const useIsomorphicLayoutEffect =
+  typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 const Frame = ({
   children,
@@ -117,14 +123,18 @@ const Frame = ({
   hidden?: boolean
 }) => {
   const frameRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const frame = frameRef.current
     if (!frame) return
-    const apply = () =>
-      frame.style.setProperty(
-        '--card-scale',
-        String(frame.clientHeight / LOGICAL_HEIGHT)
-      )
+    const apply = () => {
+      const w = frame.clientWidth
+      const h = frame.clientHeight
+      if (!w || !h) return
+      const scale = Math.min(w / LOGICAL_WIDTH, h / LOGICAL_HEIGHT)
+      frame.style.setProperty('--card-scale', String(scale))
+      frame.style.setProperty('--stage-w', `${w / scale}px`)
+      frame.style.setProperty('--stage-h', `${h / scale}px`)
+    }
     apply()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(apply)

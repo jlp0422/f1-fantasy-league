@@ -57,7 +57,16 @@ export default function PlacesCard({ team }: CardProps) {
       fact={team.copy.places}
     >
       {bestClimb && (
-        <div style={{ margin: '14px 20px 0', position: 'relative' }}>
+        // Capped so the grid (whose height follows its width) leaves room
+        // for the board and the fact line on a 390x844 stage.
+        <div
+          style={{
+            margin: '14px auto 0',
+            width: 'calc(100% - 40px)',
+            maxWidth: 316,
+            position: 'relative',
+          }}
+        >
           <GridSlots
             from={bestClimb.from}
             to={bestClimb.to}
