@@ -145,6 +145,17 @@ const buildAwards = (input: WrappedInput): AwardDef[] => {
   ]
 }
 
+// An award is only given to a team ranked in the top few on its metric among
+// ALL teams (ties share a rank), so the copy never claims a mid-table feat.
+const TOP_RANKS = 3
+
+const rankOf = (
+  value: number,
+  all: number[],
+  direction: 'high' | 'low'
+): number =>
+  1 + all.filter((v) => (direction === 'high' ? v > value : v < value)).length
+
 export const assignShoutouts = (input: WrappedInput): Shoutout[] => {
   const order = finalOrder(input) // best final position first
   const assigned = new Map<number, Shoutout>()
@@ -156,6 +167,8 @@ export const assignShoutouts = (input: WrappedInput): Shoutout[] => {
     // Every team tied on this metric: nothing to award.
     if (new Set(values.values()).size <= 1) continue
 
+    const ranked = [...values.values()].filter((v): v is number => v !== null)
+
     // `order` is by final position, so strict comparison keeps the better
     // final position on ties.
     let winner: { teamId: number; value: number } | null = null
@@ -164,6 +177,7 @@ export const assignShoutouts = (input: WrappedInput): Shoutout[] => {
       if (assigned.has(o.teamId) || value === null || value === undefined) {
         continue
       }
+      if (rankOf(value, ranked, award.direction) > TOP_RANKS) continue
       const better =
         winner === null ||
         (award.direction === 'high'

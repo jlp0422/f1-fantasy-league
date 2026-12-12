@@ -97,4 +97,64 @@ describe('assignShoutouts', () => {
     const awards = assignShoutouts(input).map((s) => s.award)
     expect(awards).toEqual(['vibes', 'vibes', 'vibes', 'vibes'])
   })
+
+  describe('top-3 rule for iron-man', () => {
+    // Marks the first `count` result rows of each team as DNFs. isDnf only
+    // feeds the DNF count, so every other award stays as in the baseline.
+    const withDnfs = (counts: Record<number, number>) => {
+      const input = makeLeague(12, 6, { noDnfs: true })
+      for (const [teamId, count] of Object.entries(counts)) {
+        input.results
+          .filter((r) => r.constructorId === Number(teamId))
+          .slice(0, count)
+          .forEach((r) => {
+            r.isDnf = true
+          })
+      }
+      return input
+    }
+    const baseline = assignShoutouts(makeLeague(12, 6, { noDnfs: true }))
+    const holders = baseline.filter((s) => s.award !== 'vibes')
+    const free = baseline.filter((s) => s.award === 'vibes')
+    const everyoneElse = (except: number[], count: number) =>
+      Object.fromEntries(
+        baseline
+          .map((s) => s.teamId)
+          .filter((id) => !except.includes(id))
+          .map((id) => [id, count])
+      )
+
+    it('has free teams to test with', () => {
+      expect(holders.length).toBeGreaterThanOrEqual(3)
+      expect(free.length).toBeGreaterThanOrEqual(1)
+    })
+
+    it('skips iron-man when the remaining candidate is 4th on DNFs', () => {
+      // The two best DNF teams and a third already hold other awards.
+      const [a, b, c] = holders.map((s) => s.teamId)
+      const input = withDnfs({
+        [a]: 0,
+        [b]: 1,
+        [c]: 2,
+        ...everyoneElse([a, b, c], 3),
+      })
+      const awards = assignShoutouts(input)
+      expect(awards.map((s) => s.award)).not.toContain('iron-man')
+      expect(awards.filter((s) => s.award === 'vibes').length).toBe(free.length)
+    })
+
+    it('awards iron-man to a free team that is 3rd on DNFs', () => {
+      const [a, b] = holders.map((s) => s.teamId)
+      const candidate = free[0].teamId
+      const input = withDnfs({
+        [a]: 0,
+        [b]: 1,
+        [candidate]: 2,
+        ...everyoneElse([a, b, candidate], 3),
+      })
+      const iron = assignShoutouts(input).find((s) => s.award === 'iron-man')
+      expect(iron?.teamId).toBe(candidate)
+      expect(iron?.stat).toBe('2 DNFS')
+    })
+  })
 })
