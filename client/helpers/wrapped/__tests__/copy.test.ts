@@ -74,6 +74,7 @@ const plainCtx = (over: Partial<CopyContext> = {}): CopyContext => ({
   isComplete: true,
   teamAhead: ref(4, 'Ahead Racing'),
   teamBehind: ref(6, 'Behind Racing'),
+  teamCount: 8,
   leagueBestRoundPoints: 60,
   ...over,
 })
@@ -186,10 +187,21 @@ describe('copyFor', () => {
   it('adds the tanking aside when the team behind was tanking', () => {
     const ctx = plainCtx({
       teamBehind: ref(6, 'Tanking for 2027', 'tanking-for-2027'),
+      teamCount: 6,
     })
     expect(copyFor('finish', ctx, '5-2026-finish')).toContain(
       'to be fair, tanking'
     )
+  })
+
+  it('skips the tanking aside unless the tanking team finished last', () => {
+    const ctx = plainCtx({
+      teamBehind: ref(6, 'Tanking for 2027', 'tanking-for-2027'),
+      teamCount: 8,
+    })
+    for (const seed of ['a', 'b', 'c', 'd', 'e']) {
+      expect(copyFor('finish', ctx, seed)).not.toContain('tanking')
+    }
   })
 
   it('returns the plain template exactly for a plain-voice card with no matching variant', () => {
@@ -312,7 +324,25 @@ describe('copyFor', () => {
         team: ref(1, 'Winners'),
       },
     })
-    expect(copyFor('outro', bigChamps, 'league-2026-outro')).toContain(plan)
+    expect(copyFor('outro', bigChamps, 'league-2026-outro')).toContain(
+      'biggest round of the year'
+    )
+    expect(copyFor('outro', bigChamps, 'league-2026-outro')).not.toContain(plan)
+  })
+
+  it("calls the big weekend 'their' high point", () => {
+    const ctx: ShoutoutContext = {
+      ...plainCtx(),
+      shoutout: {
+        teamId: 5,
+        award: 'big-weekend',
+        title: 'Big weekend',
+        stat: '+40',
+      } as ShoutoutContext['shoutout'],
+    }
+    const text = copyFor('shoutout', ctx, '5-2026-shoutout')
+    expect(text).toContain('their high point of the season')
+    expect(text).not.toContain('the high point of the season')
   })
 
   it('does not claim swaps were good ideas', () => {

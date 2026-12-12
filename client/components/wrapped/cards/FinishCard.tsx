@@ -28,7 +28,7 @@ export default function FinishCard({ team, data }: CardProps) {
       <div style={{ margin: '22px 20px 0' }}>
         <TimingTower
           rows={towerRows(data, team.team.id)}
-          colors={team.colors}
+          colors={{ secondary: accentOf(team.colors) }}
           label='Timing tower, around your team'
         />
       </div>

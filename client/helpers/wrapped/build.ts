@@ -95,6 +95,7 @@ const emptyData = (
   season: input.season,
   isComplete,
   roundsCompleted: 0,
+  arcRounds: [],
   totalRounds,
   teams: [],
   shoutouts: [],
@@ -185,6 +186,7 @@ export const buildWrapped = (input: WrappedInput): WrappedData => {
         isComplete,
         teamAhead: aheadOrder === null ? null : teamFor(aheadOrder.teamId),
         teamBehind: behindOrder === null ? null : teamFor(behindOrder.teamId),
+        teamCount: order.length,
         leagueBestRoundPoints: biggestWeekend.points,
       }
 
@@ -255,6 +257,7 @@ export const buildWrapped = (input: WrappedInput): WrappedData => {
     season: input.season,
     isComplete,
     roundsCompleted: rounds.length,
+    arcRounds: rounds,
     totalRounds,
     teams: teams.map((t) => t.wrapped),
     shoutouts,

@@ -22,7 +22,7 @@ const headline = (arc: number[]): string => {
   const first = arc[0]
   const last = arc[arc.length - 1]
   const led = arc.filter((p) => p === 1).length
-  if (led > 0) return `Led after ${led} ${led === 1 ? 'round' : 'rounds'}`
+  if (led > 0) return `Led for ${led} ${led === 1 ? 'round' : 'rounds'}`
   const best = Math.min(...arc)
   if (best < Math.min(first, last)) return `Peaked at P${best}`
   return `Started P${first}, finished P${last}`
@@ -32,8 +32,10 @@ export default function ArcCard({ team, data }: CardProps) {
   const id = team.team.id
   const teamCount = data.teams.length
   const rounds = team.arc.length
+  // Real round numbers: a cancelled round leaves a gap (2026 ends at R24).
+  const roundAt = (i: number) => data.arcRounds[i] ?? i + 1
   const rows = Array.from({ length: rounds }, (_, i) => {
-    const row: Record<string, number> = { round: i + 1 }
+    const row: Record<string, number> = { round: roundAt(i) }
     data.teams.forEach((t) => {
       row[`t${t.team.id}`] = t.arc[i]
     })
@@ -93,7 +95,7 @@ export default function ArcCard({ team, data }: CardProps) {
                 />
                 <XAxis
                   dataKey='round'
-                  ticks={[1, rounds]}
+                  ticks={[roundAt(0), roundAt(rounds - 1)]}
                   tickFormatter={(v: number) => `R${v}`}
                   stroke={MUTED}
                   tick={{ fill: MUTED, fontSize: 15, fontFamily: FONT_BODY }}
@@ -145,7 +147,7 @@ export default function ArcCard({ team, data }: CardProps) {
                 />
                 {last !== undefined && (
                   <ReferenceDot
-                    x={rounds}
+                    x={roundAt(rounds - 1)}
                     y={last}
                     r={7}
                     fill={accentOf(team.colors)}

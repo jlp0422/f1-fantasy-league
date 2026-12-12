@@ -24,7 +24,8 @@ import { GetServerSidePropsContext } from 'next'
 import { Big_Shoulders_Display, Saira_Condensed } from 'next/font/google'
 import Head from 'next/head'
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 const board = Big_Shoulders_Display({
   subsets: ['latin'],
@@ -102,6 +103,47 @@ const Gate = ({ season }: { season: string }) => (
     </div>
   </div>
 )
+
+// Cards are laid out for a 390x844 phone. On desktop the frame is smaller, so
+// the content keeps that logical size and is scaled down to the frame's height
+// (the stylesheet applies the transform from 768px up; mobile stays 1:1).
+const LOGICAL_HEIGHT = 844
+
+const Frame = ({
+  children,
+  hidden,
+}: {
+  children: ReactNode
+  hidden?: boolean
+}) => {
+  const frameRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const frame = frameRef.current
+    if (!frame) return
+    const apply = () =>
+      frame.style.setProperty(
+        '--card-scale',
+        String(frame.clientHeight / LOGICAL_HEIGHT)
+      )
+    apply()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(apply)
+    observer.observe(frame)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div
+      ref={frameRef}
+      className={styles.frame}
+      // Hidden until the stored team has been looked up, so a returning
+      // viewer never sees the picker flash. It is still in the server HTML.
+      style={hidden ? { visibility: 'hidden' } : undefined}
+      aria-hidden={hidden ? true : undefined}
+    >
+      <div className={styles.scaled}>{children}</div>
+    </div>
+  )
+}
 
 const Wrapped = ({ data }: Props) => {
   const { season } = data
@@ -181,9 +223,9 @@ const Wrapped = ({ data }: Props) => {
     return (
       <div className={`${styles.page} ${fonts}`}>
         {head}
-        <div className={styles.frame}>
+        <Frame>
           <Gate season={season} />
-        </div>
+        </Frame>
       </div>
     )
   }
@@ -193,13 +235,7 @@ const Wrapped = ({ data }: Props) => {
   return (
     <div className={`${styles.page} ${fonts}`}>
       {head}
-      <div
-        className={styles.frame}
-        // Hidden until the stored team has been looked up, so a returning
-        // viewer never sees the picker flash. It is still in the server HTML.
-        style={ready ? undefined : { visibility: 'hidden' }}
-        aria-hidden={ready ? undefined : true}
-      >
+      <Frame hidden={!ready}>
         {picking ? (
           <TeamPicker data={data} onSelect={choose} yourTeamId={yourTeamId} />
         ) : (
@@ -221,7 +257,7 @@ const Wrapped = ({ data }: Props) => {
             }
           />
         )}
-      </div>
+      </Frame>
 
       {!picking && (
         <div className={styles.desktopControls}>

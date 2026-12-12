@@ -22,6 +22,8 @@ const numeral = (size: number) => ({
   lineHeight: 0.9,
 })
 
+const TAGS: Record<number, string> = { 1: '1ST', 2: '2ND', 3: '3RD' }
+
 function Step({
   step,
   place,
@@ -59,8 +61,17 @@ function Step({
           boxSizing: 'border-box',
         }}
       >
-        <span style={{ ...numeral(44), lineHeight: 1, color: placeColor }}>
-          {place}
+        <span
+          style={{
+            fontFamily: FONT_BOARD,
+            fontWeight: 900,
+            fontSize: 16,
+            lineHeight: 1,
+            letterSpacing: '0.12em',
+            color: placeColor,
+          }}
+        >
+          {TAGS[place]}
         </span>
         <span
           style={{

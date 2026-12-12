@@ -27,6 +27,8 @@ describe('buildWrapped', () => {
     const data = buildWrapped(input)
     expect(data.isComplete).toBe(true)
     expect(data.roundsCompleted).toBe(4)
+    expect(data.arcRounds).toEqual([1, 2, 4, 5])
+    expect(data.teams[0].arc).toHaveLength(data.arcRounds.length)
     expect(data.totalRounds).toBe(4)
   })
 

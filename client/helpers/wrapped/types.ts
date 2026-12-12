@@ -124,6 +124,9 @@ export interface WrappedData {
   season: string
   isComplete: boolean
   roundsCompleted: number
+  // Real round numbers of the completed rounds, in order (cancelled rounds
+  // are skipped), so every team's arc[i] belongs to arcRounds[i].
+  arcRounds: number[]
   totalRounds: number
   teams: TeamWrapped[]
   shoutouts: (Shoutout & { copy: string })[]

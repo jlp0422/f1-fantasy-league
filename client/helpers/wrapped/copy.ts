@@ -25,6 +25,7 @@ export type CopyContext = Omit<TeamWrapped, 'copy'> & {
   isComplete: boolean
   teamAhead: TeamRef | null
   teamBehind: TeamRef | null
+  teamCount: number
   leagueBestRoundPoints: number
 }
 
@@ -92,6 +93,9 @@ const percent = (share: number): string => `${Math.round(share * 100)}%`
 const rounds = (ctx: CopyContext): number => ctx.arc.length
 const isTanking = (team: TeamRef | null): boolean =>
   team !== null && team.normalized.includes('tanking')
+// The team directly behind is tanking and sits at the bottom of the table.
+const tankingBehindLast = (ctx: CopyContext): boolean =>
+  isTanking(ctx.teamBehind) && ctx.position + 1 === ctx.teamCount
 const isLastPlace = (ctx: CopyContext): boolean =>
   ctx.teamAhead !== null && ctx.teamBehind === null
 const h2hRounds = (h: { wins: number; losses: number; ties: number }): number =>
@@ -170,7 +174,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         c.mvp.driverName !== '' &&
         c.gapBehind !== null &&
         c.gapBehind >= 1 &&
-        isTanking(c.teamBehind),
+        tankingBehindLast(c),
       text: (c) =>
         `${pts(
           c.gapAhead as number
@@ -196,7 +200,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
     },
     {
       when: (c) =>
-        c.gapBehind !== null && c.gapBehind >= 1 && isTanking(c.teamBehind),
+        c.gapBehind !== null && c.gapBehind >= 1 && tankingBehindLast(c),
       text: (c) =>
         `Finished ${ordinal(c.position)}, ${pts(
           c.gapBehind as number
@@ -673,7 +677,7 @@ const SHOUTOUT_TEMPLATES: Template<ShoutoutContext>[] = [
       const w = c.best
       return `${pts(w.points)} at the ${w.raceName}, round ${
         w.round
-      }, the high point of the season.`
+      }, their high point of the season.`
     },
   },
   {
@@ -829,7 +833,7 @@ const LEAGUE_TEMPLATES: Record<
       // The champions also had the biggest round of the year.
       when: (c) => c.first.team.id === c.biggestWeekend.team.id,
       text: (c) =>
-        `${c.first.team.name} won the title and had the biggest round of the year. See you at next year's draft. Maybe bring a plan.`,
+        `${c.first.team.name} won the title and had the biggest round of the year. See you at next year's draft.`,
     },
     {
       when: always,
