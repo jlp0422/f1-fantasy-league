@@ -1,0 +1,249 @@
+import { sum } from '@/helpers/utils'
+import type { ResultRow, WrappedInput } from './types'
+
+export interface WeekendStat {
+  round: number
+  raceName: string
+  country: string
+  points: number
+  drivers: {
+    name: string
+    points: number
+    finish: number | null
+    grid: number | null
+  }[]
+}
+
+export const racePoints = (r: ResultRow): number =>
+  r.finishPoints + r.gridPoints
+
+const isDnfRow = (r: ResultRow): boolean =>
+  r.isDnf || r.finishPosition === 0 || r.finishPosition === null
+
+const teamRows = (input: WrappedInput, teamId: number): ResultRow[] =>
+  input.results.filter((r) => r.constructorId === teamId)
+
+export const completedRounds = (input: WrappedInput): number[] =>
+  Array.from(new Set(input.results.map((r) => r.round))).sort((a, b) => a - b)
+
+// round -> teamId -> points. Every team appears in every completed round.
+export const roundTotals = (
+  input: WrappedInput
+): Record<number, Record<number, number>> => {
+  const totals: Record<number, Record<number, number>> = {}
+  for (const round of completedRounds(input)) {
+    totals[round] = {}
+    for (const team of input.teams) totals[round][team.id] = 0
+  }
+  for (const r of input.results) {
+    if (r.constructorId === null) continue
+    const roundTeams = totals[r.round]
+    if (roundTeams[r.constructorId] === undefined) continue
+    roundTeams[r.constructorId] += racePoints(r)
+  }
+  return totals
+}
+
+export const teamTotals = (input: WrappedInput): Record<number, number> => {
+  const byRound = roundTotals(input)
+  const totals: Record<number, number> = {}
+  for (const team of input.teams) {
+    totals[team.id] = sum(Object.values(byRound).map((round) => round[team.id]))
+  }
+  return totals
+}
+
+// Points descending, then team name ascending.
+const rank = (
+  input: WrappedInput,
+  points: Record<number, number>
+): { teamId: number; points: number; position: number }[] =>
+  [...input.teams]
+    .sort((a, b) => points[b.id] - points[a.id] || a.name.localeCompare(b.name))
+    .map((team, i) => ({
+      teamId: team.id,
+      points: points[team.id],
+      position: i + 1,
+    }))
+
+export const finalOrder = (
+  input: WrappedInput
+): { teamId: number; points: number; position: number }[] =>
+  rank(input, teamTotals(input))
+
+// round -> team ids in position order, using cumulative points.
+export const standingsByRound = (
+  input: WrappedInput
+): Record<number, number[]> => {
+  const byRound = roundTotals(input)
+  const cumulative: Record<number, number> = {}
+  for (const team of input.teams) cumulative[team.id] = 0
+  const standings: Record<number, number[]> = {}
+  for (const round of completedRounds(input)) {
+    for (const team of input.teams)
+      cumulative[team.id] += byRound[round][team.id]
+    standings[round] = rank(input, cumulative).map((o) => o.teamId)
+  }
+  return standings
+}
+
+const weekendStat = (
+  input: WrappedInput,
+  rows: ResultRow[],
+  round: number
+): WeekendStat => {
+  const race = input.races.find((r) => r.round === round)
+  const roundRows = rows.filter((r) => r.round === round)
+  return {
+    round,
+    raceName: race?.name ?? '',
+    country: race?.country ?? '',
+    points: sum(roundRows.map(racePoints)),
+    drivers: roundRows.map((r) => {
+      const dnf = isDnfRow(r)
+      const finish = dnf ? null : r.finishPosition
+      return {
+        name: r.driverName,
+        points: racePoints(r),
+        finish,
+        grid:
+          finish !== null && r.gridDifference > 0
+            ? finish + r.gridDifference
+            : null,
+      }
+    }),
+  }
+}
+
+// On a tie, best takes the earliest round and worst takes the latest.
+export const weekends = (
+  input: WrappedInput,
+  teamId: number
+): { best: WeekendStat; worst: WeekendStat } => {
+  const rows = teamRows(input, teamId)
+  const stats = completedRounds(input).map((round) =>
+    weekendStat(input, rows, round)
+  )
+  let best = stats[0]
+  let worst = stats[0]
+  for (const s of stats) {
+    if (s.points > best.points) best = s
+    if (s.points <= worst.points) worst = s
+  }
+  return { best, worst }
+}
+
+export const mvp = (
+  input: WrappedInput,
+  teamId: number
+): { driverName: string; points: number; share: number } => {
+  const byDriver = new Map<number, { driverName: string; points: number }>()
+  for (const r of teamRows(input, teamId)) {
+    const entry = byDriver.get(r.driverId) ?? {
+      driverName: r.driverName,
+      points: 0,
+    }
+    entry.points += racePoints(r)
+    byDriver.set(r.driverId, entry)
+  }
+  let top = { driverName: '', points: 0 }
+  let first = true
+  byDriver.forEach((entry) => {
+    if (first || entry.points > top.points) top = entry
+    first = false
+  })
+  const total = sum(Array.from(byDriver.values()).map((e) => e.points))
+  return { ...top, share: total > 0 ? top.points / total : 0 }
+}
+
+export const placesGained = (input: WrappedInput, teamId: number): number =>
+  sum(teamRows(input, teamId).map((r) => Math.max(0, r.gridDifference)))
+
+export const form = (
+  input: WrappedInput,
+  teamId: number
+): {
+  roundWins: number
+  podiumRounds: number
+  longestTopThreeStreak: { length: number; fromRound: number; toRound: number }
+} => {
+  const byRound = roundTotals(input)
+  let roundWins = 0
+  let podiumRounds = 0
+  let longest = { length: 0, fromRound: 0, toRound: 0 }
+  let current = { length: 0, fromRound: 0, toRound: 0 }
+  for (const round of completedRounds(input)) {
+    const totals = byRound[round]
+    const mine = totals[teamId]
+    const ahead = Object.values(totals).filter((p) => p > mine).length
+    if (ahead === 0) roundWins += 1
+    if (ahead < 3) {
+      podiumRounds += 1
+      current =
+        current.length === 0
+          ? { length: 1, fromRound: round, toRound: round }
+          : { ...current, length: current.length + 1, toRound: round }
+      if (current.length > longest.length) longest = current
+    } else {
+      current = { length: 0, fromRound: 0, toRound: 0 }
+    }
+  }
+  return { roundWins, podiumRounds, longestTopThreeStreak: longest }
+}
+
+export const headToHead = (
+  input: WrappedInput,
+  teamId: number,
+  otherId: number
+): {
+  wins: number
+  losses: number
+  ties: number
+  bestMargin: { round: number; margin: number } | null
+} => {
+  const byRound = roundTotals(input)
+  let wins = 0
+  let losses = 0
+  let ties = 0
+  let bestMargin: { round: number; margin: number } | null = null
+  for (const round of completedRounds(input)) {
+    const margin = byRound[round][teamId] - byRound[round][otherId]
+    if (margin > 0) {
+      wins += 1
+      if (bestMargin === null || margin > bestMargin.margin) {
+        bestMargin = { round, margin }
+      }
+    } else if (margin < 0) {
+      losses += 1
+    } else {
+      ties += 1
+    }
+  }
+  return { wins, losses, ties, bestMargin }
+}
+
+// The costliest DNF is in the DNF round where the team scored fewest points
+// (earliest round on a tie, first driver in result order if there are several).
+export const dnfs = (
+  input: WrappedInput,
+  teamId: number
+): {
+  count: number
+  costliest: { raceName: string; driverName: string } | null
+} => {
+  const dnfRows = teamRows(input, teamId).filter(isDnfRow)
+  if (dnfRows.length === 0) return { count: 0, costliest: null }
+  const byRound = roundTotals(input)
+  const dnfRounds = Array.from(new Set(dnfRows.map((r) => r.round))).sort(
+    (a, b) => a - b
+  )
+  const worstRound = dnfRounds.reduce((best, round) =>
+    byRound[round][teamId] < byRound[best][teamId] ? round : best
+  )
+  const row = dnfRows.find((r) => r.round === worstRound) as ResultRow
+  const race = input.races.find((r) => r.round === worstRound)
+  return {
+    count: dnfRows.length,
+    costliest: { raceName: race?.name ?? '', driverName: row.driverName },
+  }
+}
