@@ -79,11 +79,10 @@ function FallbackCircuit({
           x='4'
           y='188'
           fill='currentColor'
-          fontFamily={FONT_BOARD}
           fontWeight='700'
           fontSize='14'
           letterSpacing='1'
-          style={{ textTransform: 'uppercase' }}
+          style={{ fontFamily: FONT_BOARD, textTransform: 'uppercase' }}
         >
           {location}
         </text>

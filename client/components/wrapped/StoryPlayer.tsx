@@ -13,6 +13,8 @@ interface Props {
   onIndexChange?: (index: number) => void
   // Optional external control: when this changes the player jumps to it.
   index?: number
+  // Optional extra control in the top bar, next to close (e.g. "Teams").
+  topBarExtra?: ReactNode
 }
 
 export const CARD_DURATION_MS = 7000
@@ -40,6 +42,7 @@ export default function StoryPlayer({
   ink,
   onIndexChange,
   index: requestedIndex,
+  topBarExtra,
 }: Props) {
   const total = cards.length
   const [state, dispatch] = useReducer(
@@ -238,6 +241,7 @@ export default function StoryPlayer({
             )
           })}
         </div>
+        {topBarExtra}
         <Link
           href={`/${season}/standings`}
           className={styles.close}

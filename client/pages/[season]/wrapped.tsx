@@ -79,6 +79,7 @@ const Gate = ({ season }: { season: string }) => (
       </p>
       <Link
         href={`/${season}/standings`}
+        className={styles.gateLink}
         style={{
           marginTop: 28,
           alignSelf: 'flex-start',
@@ -113,14 +114,19 @@ const Wrapped = ({ data }: Props) => {
   // localStorage is only read after mount so the server and first client
   // render match.
   useEffect(() => {
-    const id = resolveInitialTeam(
-      localStorage.getItem(IDENTITY_KEY),
-      season,
-      data.teams.map((t) => t.team.id)
-    )
-    setYourTeamId(id)
-    setSelection(id)
-    setReady(true)
+    try {
+      const id = resolveInitialTeam(
+        localStorage.getItem(IDENTITY_KEY),
+        season,
+        data.teams.map((t) => t.team.id)
+      )
+      setYourTeamId(id)
+      setSelection(id)
+    } catch {
+      // Storage can be blocked; fall through to the team picker.
+    } finally {
+      setReady(true)
+    }
   }, [season, data.teams])
 
   const team = useMemo(
@@ -204,6 +210,15 @@ const Wrapped = ({ data }: Props) => {
             ink={ink}
             index={index}
             onIndexChange={setIndex}
+            topBarExtra={
+              <button
+                type='button'
+                className={styles.teamsButton}
+                onClick={() => setSelection(null)}
+              >
+                Teams
+              </button>
+            }
           />
         )}
       </div>

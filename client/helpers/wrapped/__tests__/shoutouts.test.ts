@@ -156,5 +156,35 @@ describe('assignShoutouts', () => {
       expect(iron?.teamId).toBe(candidate)
       expect(iron?.stat).toBe('2 DNFS')
     })
+
+    it('awards a free team tied for 3rd on DNFs', () => {
+      const [a, b, c] = holders.map((s) => s.teamId)
+      const candidate = free[0].teamId
+      // c and the candidate both have 2 DNFs: tied for 3rd, so both qualify.
+      const input = withDnfs({
+        [a]: 0,
+        [b]: 1,
+        [c]: 2,
+        [candidate]: 2,
+        ...everyoneElse([a, b, c, candidate], 3),
+      })
+      const iron = assignShoutouts(input).find((s) => s.award === 'iron-man')
+      expect(iron?.teamId).toBe(candidate)
+    })
+
+    it('skips a free team tied for 4th on DNFs', () => {
+      const [a, b, c] = holders.map((s) => s.teamId)
+      const candidate = free[0].teamId
+      // a and b tie for 1st, c is 3rd, so the candidate on 2 is 4th.
+      const input = withDnfs({
+        [a]: 0,
+        [b]: 0,
+        [c]: 1,
+        [candidate]: 2,
+        ...everyoneElse([a, b, c, candidate], 2),
+      })
+      const awards = assignShoutouts(input).map((s) => s.award)
+      expect(awards).not.toContain('iron-man')
+    })
   })
 })
