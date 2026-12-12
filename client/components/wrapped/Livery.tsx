@@ -20,11 +20,16 @@ export const relativeLuminance = (hex: string): number => {
   )
 }
 
+// Picks black or white ink, whichever has the higher WCAG contrast ratio
+// against the colour (a luminance crossover of about 0.179).
 export const readableInk = (hex: string): Ink => {
   try {
-    return relativeLuminance(hex) > 0.5 ? 'dark' : 'light'
+    const lum = relativeLuminance(hex)
+    const againstBlack = (lum + 0.05) / 0.05
+    const againstWhite = 1.05 / (lum + 0.05)
+    return againstBlack >= againstWhite ? 'dark' : 'light'
   } catch {
-    // Not a hex colour we can parse: fall back to the board colour's ink.
+    // Not a hex colour we can parse: fall back to light ink.
     return 'light'
   }
 }

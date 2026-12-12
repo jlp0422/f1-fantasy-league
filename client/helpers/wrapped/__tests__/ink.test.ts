@@ -19,10 +19,12 @@ describe('readableInk', () => {
     expect(readableInk('000')).toBe('light')
   })
 
-  it('sits on the 0.5 luminance threshold', () => {
-    // #bcbcbc has WCAG relative luminance ~0.50.
-    expect(readableInk('#c0c0c0')).toBe('dark')
-    expect(readableInk('#b0b0b0')).toBe('light')
+  it('picks whichever ink has more contrast, not a 0.5 cut-off', () => {
+    expect(readableInk('#ea5455')).toBe('dark')
+    expect(readableInk('#ee964b')).toBe('dark')
+    // Luminance crossover is about 0.179.
+    expect(readableInk('#777777')).toBe('dark')
+    expect(readableInk('#747474')).toBe('light')
   })
 
   it('falls back to light ink for unparseable colours', () => {
