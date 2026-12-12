@@ -1,0 +1,331 @@
+import { describe, expect, it } from 'vitest'
+import {
+  copyFor,
+  copyTemplates,
+  seededPick,
+  type CopyContext,
+  type LeagueContext,
+  type ShoutoutContext,
+} from '../copy'
+import type { WeekendStat } from '../stats'
+import type { TeamRef } from '../types'
+
+const ref = (id: number, name: string, normalized = `team${id}`): TeamRef => ({
+  id,
+  name,
+  principal: `Principal ${id}`,
+  normalized,
+})
+
+const weekend = (points: number, round = 3): WeekendStat => ({
+  round,
+  raceName: 'Monaco Grand Prix',
+  country: 'Monaco',
+  points,
+  drivers: [{ name: 'Alex Albon', points, finish: 4, grid: 9 }],
+})
+
+const h2h = (wins: number, losses: number, ties = 0) => ({
+  wins,
+  losses,
+  ties,
+  bestMargin: null,
+})
+
+// A mid-table team with nothing remarkable going on: no joke should match.
+const plainCtx = (over: Partial<CopyContext> = {}): CopyContext => ({
+  team: ref(5, 'Mid Table'),
+  colors: {
+    primary: '#111111',
+    secondary: '#222222',
+    tertiary: '#333333',
+    numberBackground: '#444444',
+  },
+  position: 5,
+  points: 120,
+  gapAhead: 40,
+  gapBehind: 30,
+  best: weekend(30),
+  worst: weekend(15, 2),
+  mvp: { driverName: 'Alex Albon', points: 70, share: 0.4 },
+  draft: { steal: null, bust: null },
+  placesGained: 0,
+  dnfs: { count: 0, costliest: null },
+  swaps: [],
+  arc: [5, 5, 5, 5],
+  form: {
+    roundWins: 1,
+    podiumRounds: 1,
+    longestTopThreeStreak: { length: 1, fromRound: 1, toRound: 1 },
+  },
+  leagueShare: 0.1,
+  bestClimb: null,
+  rivals: {
+    ahead: { team: ref(4, 'Ahead Racing'), h2h: h2h(2, 2) },
+    behind: { team: ref(6, 'Behind Racing'), h2h: h2h(2, 2) },
+  },
+  isComplete: true,
+  teamAhead: ref(4, 'Ahead Racing'),
+  teamBehind: ref(6, 'Behind Racing'),
+  leagueBestRoundPoints: 60,
+  ...over,
+})
+
+// Every optional field populated, so every template's text can run.
+const richCtx = (): CopyContext =>
+  plainCtx({
+    position: 2,
+    gapAhead: 9,
+    gapBehind: 4,
+    draft: {
+      steal: { driverName: 'Alex Albon', pickNumber: 14, pointsRank: 1 },
+      bust: { driverName: 'Lance Stroll', pickNumber: 3, pointsRank: 20 },
+    },
+    placesGained: 41,
+    dnfs: {
+      count: 2,
+      costliest: { raceName: 'Monaco Grand Prix', driverName: 'Lance Stroll' },
+    },
+    swaps: [
+      {
+        outDriverName: 'Lance Stroll',
+        inDriverName: 'Alex Albon',
+        firstRound: 2,
+        pointsSince: 30,
+      },
+      {
+        outDriverName: 'Alex Albon',
+        inDriverName: 'Lance Stroll',
+        firstRound: 5,
+        pointsSince: 0,
+      },
+      {
+        outDriverName: 'Isack Hadjar',
+        inDriverName: 'Alex Albon',
+        firstRound: 8,
+        pointsSince: 12,
+      },
+    ],
+    arc: [3, 2, 1, 2, 2, 2],
+    bestClimb: { driverName: 'Alex Albon', round: 12, from: 17, to: 6 },
+    teamBehind: ref(6, 'Tanking for 2027', 'tanking-for-2027'),
+    best: weekend(60),
+    worst: weekend(0, 2),
+  })
+
+const leagueCtx = (over: Partial<LeagueContext> = {}): LeagueContext => ({
+  scope: 'league',
+  season: '2026',
+  isComplete: true,
+  teamCount: 8,
+  rounds: 24,
+  totalPoints: 1600,
+  spread: 166,
+  first: { team: ref(1, 'Winners'), points: 300 },
+  last: { team: ref(8, 'Slowpokes'), points: 134 },
+  biggestWeekend: {
+    team: ref(3, 'Third'),
+    position: 3,
+    round: 9,
+    raceName: 'Monaco Grand Prix',
+    location: 'Monaco',
+    points: 61,
+  },
+  leagueBestRoundPoints: 61,
+  ...over,
+})
+
+describe('seededPick', () => {
+  it('is deterministic for the same seed', () => {
+    const options = ['a', 'b', 'c']
+    const first = seededPick('1-2026', options)
+    for (let i = 0; i < 5; i++)
+      expect(seededPick('1-2026', options)).toBe(first)
+    expect(options).toContain(first)
+  })
+
+  it('spreads different seeds across the options', () => {
+    const options = ['a', 'b', 'c']
+    const picked = new Set(
+      Array.from({ length: 40 }, (_, i) =>
+        seededPick(`${i}-2026-finish`, options)
+      )
+    )
+    expect(picked.size).toBe(3)
+  })
+})
+
+describe('copyFor', () => {
+  it('returns the plain fallback when no joke template matches', () => {
+    expect(copyFor('finish', plainCtx(), '5-2026-finish')).toBe(
+      'Finished 5th with 120 points.'
+    )
+  })
+
+  it('uses the one-decent-weekend line for a small gap to the title', () => {
+    const ctx = plainCtx({
+      position: 2,
+      gapAhead: 9,
+      teamAhead: ref(1, 'Leaders'),
+    })
+    expect(copyFor('finish', ctx, '5-2026-finish')).toContain('one decent')
+    expect(copyFor('finish', ctx, '5-2026-finish')).toContain('Albon')
+  })
+
+  it('adds the tanking aside when the team behind was tanking', () => {
+    const ctx = plainCtx({
+      teamBehind: ref(6, 'Tanking for 2027', 'tanking-for-2027'),
+    })
+    expect(copyFor('finish', ctx, '5-2026-finish')).toContain(
+      'to be fair, tanking'
+    )
+  })
+
+  it('returns the plain template exactly for a plain-voice card with no matching variant', () => {
+    expect(copyFor('places', plainCtx(), '5-2026-places')).toBe(
+      'No places made up on Sundays.'
+    )
+    expect(
+      copyFor('places', plainCtx({ placesGained: 12 }), '5-2026-places')
+    ).toBe('12 places made up on Sundays.')
+  })
+
+  it('has no joke in the plain card kinds', () => {
+    const plainKinds = ['best', 'form', 'mvp', 'places', 'dnfs', 'arc'] as const
+    for (const kind of plainKinds) {
+      const texts = copyTemplates.team[kind].map((t) => t.text(richCtx()))
+      for (const text of texts) {
+        expect(text).not.toMatch(/apparently|annoyingly|fairness|to be fair/i)
+      }
+    }
+    const zeroWins = plainCtx({
+      form: {
+        roundWins: 0,
+        podiumRounds: 6,
+        longestTopThreeStreak: { length: 3, fromRound: 1, toRound: 3 },
+      },
+    })
+    expect(copyFor('form', zeroWins, '5-2026-form')).toBe(
+      'Zero round wins, 6 top-three rounds.'
+    )
+  })
+
+  it('states the league-best line only when the best weekend was the league best', () => {
+    const top = plainCtx({ best: weekend(60) })
+    expect(copyFor('best', top, '5-2026-best')).toContain(
+      'The most anyone scored in one round all year.'
+    )
+    expect(copyFor('best', plainCtx(), '5-2026-best')).not.toContain(
+      'most anyone'
+    )
+  })
+
+  it('uses the rivalry line for a team that won more rounds yet finished behind', () => {
+    const ctx = plainCtx({
+      rivals: {
+        ahead: { team: ref(4, 'Ahead Racing'), h2h: h2h(13, 11) },
+        behind: null,
+      },
+    })
+    expect(copyFor('rivalry', ctx, '5-2026-rivalry')).toBe(
+      'You beat Ahead Racing in 13 of 24 rounds and still finished behind them.'
+    )
+  })
+
+  it('mentions the bust that was released after the swap', () => {
+    const ctx = richCtx()
+    const texts = copyTemplates.team.draft
+      .filter((t) => t.when(ctx))
+      .map((t) => t.text(ctx))
+    expect(texts).toContain(
+      'Lance Stroll, taken 3rd, was released after round 1. No hard feelings, mostly.'
+    )
+  })
+
+  it('writes the reversed swap line', () => {
+    const ctx = richCtx()
+    const texts = copyTemplates.team.swaps
+      .filter((t) => t.when(ctx))
+      .map((t) => t.text(ctx))
+    expect(texts.some((t) => t.includes("Growth isn't always linear"))).toBe(
+      true
+    )
+  })
+
+  it('writes shoutout copy that always includes a fact', () => {
+    const ctx: ShoutoutContext = {
+      ...plainCtx(),
+      shoutout: {
+        teamId: 5,
+        award: 'vibes',
+        title: 'Here for the vibes',
+        stat: '120 PTS',
+      },
+    }
+    expect(copyFor('shoutout', ctx, '5-2026-shoutout')).toContain('120')
+  })
+
+  it('writes league copy for each league kind', () => {
+    expect(
+      copyFor('league-intro', leagueCtx(), 'league-2026-league-intro')
+    ).toContain('1600')
+    expect(
+      copyFor('league-order', leagueCtx(), 'league-2026-league-order')
+    ).toContain('166 points')
+    expect(
+      copyFor('league-biggest', leagueCtx(), 'league-2026-league-biggest')
+    ).toContain('61')
+    expect(copyFor('outro', leagueCtx(), 'league-2026-outro')).toContain(
+      "next year's draft"
+    )
+  })
+})
+
+describe('template tables', () => {
+  const allTables: [string, { when: (c: never) => boolean }[]][] = [
+    ...Object.entries(copyTemplates.team),
+    ['shoutout', copyTemplates.shoutout],
+    ...Object.entries(copyTemplates.league),
+  ]
+
+  it('ends every kind with an unconditional template', () => {
+    for (const [kind, templates] of allTables) {
+      const last = templates[templates.length - 1]
+      expect(last.when(plainCtx() as never), kind).toBe(true)
+      expect(last.when(leagueCtx() as never), kind).toBe(true)
+    }
+  })
+
+  it('has templates that never print undefined, NaN or a raw placeholder', () => {
+    const shoutoutCtx = (award: ShoutoutContext['shoutout']['award']) =>
+      ({
+        ...richCtx(),
+        shoutout: { teamId: 5, award, title: 'T', stat: 'S' },
+      } as ShoutoutContext)
+    const check = (text: string) =>
+      expect(text).not.toMatch(/undefined|NaN|\{|\}|null/)
+    for (const [, templates] of Object.entries(copyTemplates.team)) {
+      for (const t of templates) check(t.text(richCtx()))
+      check(templates[templates.length - 1].text(plainCtx()))
+    }
+    const awards = [
+      'champion',
+      'grid-climber',
+      'big-weekend',
+      'late-charger',
+      'draft-genius',
+      'mr-consistent',
+      'boom-or-bust',
+      'wheeler-dealer',
+      'iron-man',
+      'comeback',
+      'vibes',
+    ] as const
+    for (const award of awards) {
+      for (const t of copyTemplates.shoutout) check(t.text(shoutoutCtx(award)))
+    }
+    for (const templates of Object.values(copyTemplates.league)) {
+      for (const t of templates) check(t.text(leagueCtx()))
+    }
+  })
+})

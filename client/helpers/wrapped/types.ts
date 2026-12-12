@@ -1,3 +1,7 @@
+import type { SwapImpact, draftVerdict } from './draft'
+import type { Shoutout } from './shoutouts'
+import type { WeekendStat, dnfs, form, headToHead, mvp } from './stats'
+
 export interface TeamRef {
   id: number
   name: string
@@ -52,4 +56,86 @@ export interface WrappedInput {
   results: ResultRow[]
   picks: PickRow[]
   swaps: SwapRow[]
+}
+
+// ---------------------------------------------------------------------------
+// Output types (what buildWrapped returns to the UI).
+// ---------------------------------------------------------------------------
+
+export type CardKind =
+  | 'intro'
+  | 'finish'
+  | 'rivalry'
+  | 'best'
+  | 'worst'
+  | 'form'
+  | 'mvp'
+  | 'draft'
+  | 'places'
+  | 'dnfs'
+  | 'swaps'
+  | 'arc'
+  | 'shoutout'
+  | 'outro'
+  | 'league-intro'
+  | 'league-order'
+  | 'league-biggest'
+
+export type H2H = ReturnType<typeof headToHead>
+
+export interface TeamColors {
+  primary: string
+  secondary: string
+  tertiary: string
+  numberBackground: string
+}
+
+export interface TeamWrapped {
+  team: TeamRef
+  colors: TeamColors
+  position: number
+  points: number
+  gapAhead: number | null
+  gapBehind: number | null
+  best: WeekendStat
+  worst: WeekendStat
+  mvp: ReturnType<typeof mvp>
+  draft: ReturnType<typeof draftVerdict>
+  placesGained: number
+  dnfs: ReturnType<typeof dnfs>
+  swaps: SwapImpact[]
+  arc: number[]
+  form: ReturnType<typeof form>
+  leagueShare: number
+  bestClimb: {
+    driverName: string
+    round: number
+    from: number
+    to: number
+  } | null
+  rivals: {
+    ahead: { team: TeamRef; h2h: H2H } | null
+    behind: { team: TeamRef; h2h: H2H } | null
+  }
+  copy: Partial<Record<CardKind, string>>
+}
+
+export interface WrappedData {
+  season: string
+  isComplete: boolean
+  roundsCompleted: number
+  totalRounds: number
+  teams: TeamWrapped[]
+  shoutouts: (Shoutout & { copy: string })[]
+  league: {
+    biggestWeekend: {
+      teamId: number
+      round: number
+      raceName: string
+      location: string
+      points: number
+    }
+    totalPoints: number
+    copy: Partial<Record<CardKind, string>>
+  }
 }
