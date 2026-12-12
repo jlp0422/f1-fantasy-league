@@ -76,11 +76,26 @@ const bestClimbFor = (
   }
 }
 
-const emptyData = (input: WrappedInput, isComplete: boolean): WrappedData => ({
+// A race with no results that starts before the latest race with results was
+// cancelled. It counts toward neither totalRounds nor completion.
+const cancelledRaceCount = (input: WrappedInput, rounds: number[]): number => {
+  const withResults = input.races.filter((r) => rounds.includes(r.round))
+  if (withResults.length === 0) return 0
+  const latest = Math.max(...withResults.map((r) => Date.parse(r.startDate)))
+  return input.races.filter(
+    (r) => !rounds.includes(r.round) && Date.parse(r.startDate) < latest
+  ).length
+}
+
+const emptyData = (
+  input: WrappedInput,
+  isComplete: boolean,
+  totalRounds: number
+): WrappedData => ({
   season: input.season,
   isComplete,
   roundsCompleted: 0,
-  totalRounds: input.races.length,
+  totalRounds,
   teams: [],
   shoutouts: [],
   league: {
@@ -98,11 +113,11 @@ const emptyData = (input: WrappedInput, isComplete: boolean): WrappedData => ({
 
 export const buildWrapped = (input: WrappedInput): WrappedData => {
   const rounds = completedRounds(input)
-  const isComplete =
-    input.races.length > 0 &&
-    input.races.every((race) => rounds.includes(race.round))
+  const cancelled = cancelledRaceCount(input, rounds)
+  const totalRounds = input.races.length - cancelled
+  const isComplete = input.races.length > 0 && rounds.length === totalRounds
   if (rounds.length === 0 || input.teams.length === 0) {
-    return emptyData(input, isComplete)
+    return emptyData(input, isComplete, totalRounds)
   }
 
   const order = finalOrder(input)
@@ -240,7 +255,7 @@ export const buildWrapped = (input: WrappedInput): WrappedData => {
     season: input.season,
     isComplete,
     roundsCompleted: rounds.length,
-    totalRounds: input.races.length,
+    totalRounds,
     teams: teams.map((t) => t.wrapped),
     shoutouts,
     league: {

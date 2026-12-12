@@ -20,6 +20,25 @@ describe('buildWrapped', () => {
     expect(data.totalRounds).toBe(5)
   })
 
+  it('does not let a cancelled middle race block completion', () => {
+    const input = makeLeague(6, 5)
+    const cancelledRound = 3
+    input.results = input.results.filter((r) => r.round !== cancelledRound)
+    const data = buildWrapped(input)
+    expect(data.isComplete).toBe(true)
+    expect(data.roundsCompleted).toBe(4)
+    expect(data.totalRounds).toBe(4)
+  })
+
+  it('keeps a season incomplete when the latest race has no results', () => {
+    const input = makeFixture()
+    expect(input.races.map((r) => r.round)).toEqual([1, 2, 3])
+    const data = buildWrapped(input)
+    expect(data.isComplete).toBe(false)
+    expect(data.roundsCompleted).toBe(2)
+    expect(data.totalRounds).toBe(3)
+  })
+
   it('gives every team an arc with one entry per completed round', () => {
     const data = buildWrapped(makeFixture())
     for (const team of data.teams) expect(team.arc).toHaveLength(2)
