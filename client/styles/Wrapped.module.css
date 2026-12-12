@@ -51,21 +51,26 @@
   overflow: hidden;
   background: #1f2225;
   font-family: var(--font-body), 'Saira Condensed', 'Arial Narrow', sans-serif;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .stage {
   position: absolute;
   inset: 0;
   touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .card {
   position: absolute;
   inset: 0;
   overflow: hidden;
+}
+
+.cardInner {
+  position: absolute;
+  inset: 0;
 }
 
 .topBar {

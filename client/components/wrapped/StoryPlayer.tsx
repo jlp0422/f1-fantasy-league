@@ -52,7 +52,12 @@ export default function StoryPlayer({
   // Two things can hold the story still: a finger down, and focus in the card.
   const held = useRef(false)
   const focused = useRef(false)
-  const gesture = useRef<{ x: number; y: number } | null>(null)
+  const gesture = useRef<{
+    x: number
+    y: number
+    interactive: boolean
+  } | null>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
 
   const syncPause = useCallback(() => {
     dispatch({ type: held.current || focused.current ? 'pause' : 'resume' })
@@ -80,14 +85,16 @@ export default function StoryPlayer({
     }
   }, [autoplay, paused, index])
 
-  const firstRender = useRef(true)
+  const onIndexChangeRef = useRef(onIndexChange)
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false
-      return
-    }
-    onIndexChange?.(index)
-  }, [index, onIndexChange])
+    onIndexChangeRef.current = onIndexChange
+  })
+  const lastIndex = useRef(index)
+  useEffect(() => {
+    if (lastIndex.current === index) return
+    lastIndex.current = index
+    onIndexChangeRef.current?.(index)
+  }, [index])
 
   // A card that had focus may have unmounted without a blur.
   useEffect(() => {
@@ -95,9 +102,20 @@ export default function StoryPlayer({
   }, [index])
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (!e.isPrimary || e.button !== 0) return
+    const interactive = !!(e.target as Element).closest(INTERACTIVE)
     held.current = true
-    gesture.current = { x: e.clientX, y: e.clientY }
+    gesture.current = { x: e.clientX, y: e.clientY, interactive }
     syncPause()
+    // Capture keeps pointerup coming to us if the finger leaves the stage.
+    // Skipped on links and buttons, where capture would retarget their click.
+    if (!interactive) {
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId)
+      } catch {
+        // The pointer is already gone; lostpointercapture/cancel will release.
+      }
+    }
   }
 
   const release = () => {
@@ -107,6 +125,7 @@ export default function StoryPlayer({
   }
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    if (!e.isPrimary || e.button !== 0) return
     const start = gesture.current
     release()
     if (!start) return
@@ -117,7 +136,7 @@ export default function StoryPlayer({
       return
     }
     if (Math.abs(dx) > TAP_SLOP_PX || Math.abs(dy) > TAP_SLOP_PX) return
-    if ((e.target as Element).closest(INTERACTIVE)) return
+    if (start.interactive) return
     const rect = e.currentTarget.getBoundingClientRect()
     const fraction = (e.clientX - rect.left) / rect.width
     dispatch({ type: fraction < BACK_ZONE ? 'prev' : 'next' })
@@ -128,6 +147,8 @@ export default function StoryPlayer({
     const target = e.target as Element
     if (target !== e.currentTarget && target.closest(OWN_ARROWS)) return
     e.preventDefault()
+    // The card is about to unmount; keep focus from dropping to the body.
+    if (cardRef.current?.contains(target)) e.currentTarget.focus()
     dispatch({ type: e.key === 'ArrowRight' ? 'next' : 'prev' })
   }
 
@@ -149,10 +170,11 @@ export default function StoryPlayer({
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={release}
+        onLostPointerCapture={release}
       >
         <div
-          key={current}
-          className={`${styles.card} ${styles.stripeSweep}`}
+          ref={cardRef}
+          className={styles.card}
           aria-live='polite'
           onFocus={() => {
             focused.current = true
@@ -163,7 +185,12 @@ export default function StoryPlayer({
             syncPause()
           }}
         >
-          {cards[current]}
+          <div
+            key={current}
+            className={`${styles.cardInner} ${styles.stripeSweep}`}
+          >
+            {cards[current]}
+          </div>
         </div>
       </div>
 
