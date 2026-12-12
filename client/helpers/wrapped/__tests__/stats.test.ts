@@ -106,14 +106,16 @@ describe('finalOrder', () => {
 })
 
 describe('standingsByRound', () => {
-  it('has an ordered team list for each completed round only', () => {
+  it('has a position per completed round for each team', () => {
     const s = standingsByRound(makeFixture())
-    // 2 completed rounds (round 3 has no results), 4 teams each.
-    expect(Object.keys(s)).toHaveLength(2)
-    expect(s[1]).toHaveLength(4)
-    expect(s[1]).toEqual([1, 2, 4, 3])
-    expect(s[2]).toEqual([1, 2, 4, 3])
-    expect(s[3]).toBeUndefined()
+    // 4 teams, 2 completed rounds (round 3 has no results).
+    expect(Object.keys(s)).toHaveLength(4)
+    expect(s[1]).toHaveLength(2)
+    // Cumulative order after both rounds is 1, 2, 4, 3.
+    expect(s[1]).toEqual([1, 1])
+    expect(s[2]).toEqual([2, 2])
+    expect(s[4]).toEqual([3, 3])
+    expect(s[3]).toEqual([4, 4])
   })
 
   it('is cumulative and uses the name tie-break', () => {
@@ -122,9 +124,11 @@ describe('standingsByRound', () => {
       results: [row(1, 3, 1, 10), row(1, 4, 2, 10), row(2, 4, 2, 5)],
     })
     const s = standingsByRound(f)
+    expect(s[3]).toEqual([1, 2])
+    expect(s[4]).toEqual([2, 1])
     // Teams 1 and 2 stay on zero: Ferrari (2) sorts before Red Bull (1).
-    expect(s[1]).toEqual([3, 4, 2, 1])
-    expect(s[2]).toEqual([4, 3, 2, 1])
+    expect(s[2]).toEqual([3, 3])
+    expect(s[1]).toEqual([4, 4])
   })
 })
 

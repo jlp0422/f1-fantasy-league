@@ -71,18 +71,23 @@ export const finalOrder = (
 ): { teamId: number; points: number; position: number }[] =>
   rank(input, teamTotals(input))
 
-// round -> team ids in position order, using cumulative points.
+// teamId -> that team's 1-based position after each completed round
+// (cumulative points), in ascending round order.
 export const standingsByRound = (
   input: WrappedInput
 ): Record<number, number[]> => {
   const byRound = roundTotals(input)
   const cumulative: Record<number, number> = {}
-  for (const team of input.teams) cumulative[team.id] = 0
   const standings: Record<number, number[]> = {}
+  for (const team of input.teams) {
+    cumulative[team.id] = 0
+    standings[team.id] = []
+  }
   for (const round of completedRounds(input)) {
     for (const team of input.teams)
       cumulative[team.id] += byRound[round][team.id]
-    standings[round] = rank(input, cumulative).map((o) => o.teamId)
+    for (const o of rank(input, cumulative))
+      standings[o.teamId].push(o.position)
   }
   return standings
 }
