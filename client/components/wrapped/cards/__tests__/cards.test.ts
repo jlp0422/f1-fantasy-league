@@ -13,7 +13,7 @@ import {
   cardFor,
   cardInk,
 } from '../index'
-import { fitSize, ordinal, shortRace, surname } from '../shared'
+import { fitSize, ordinal, raceLabel, surname } from '../shared'
 
 const data = buildWrapped(makeLeague(8, 6))
 const team = data.teams[1]
@@ -126,9 +126,11 @@ describe('shared helpers', () => {
     ])
   })
 
-  it('drops the Grand Prix suffix', () => {
-    expect(shortRace('Monaco Grand Prix')).toBe('Monaco')
-    expect(shortRace('Grand Prix')).toBe('Grand Prix')
+  it('labels a race by location, then full name, then round', () => {
+    const race = { location: 'Shanghai', raceName: 'Chinese Grand Prix' }
+    expect(raceLabel(race, 2)).toBe('Shanghai')
+    expect(raceLabel({ ...race, location: '  ' }, 2)).toBe('Chinese Grand Prix')
+    expect(raceLabel({ location: '', raceName: '' }, 2)).toBe('Round 2')
   })
 
   it('shrinks board text to fit and never grows past the max', () => {

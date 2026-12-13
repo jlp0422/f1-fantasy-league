@@ -8,6 +8,7 @@ import {
   CardShell,
   Fact,
   Slot,
+  TextPanel,
   accentOf,
   fitSize,
   inkFor,
@@ -58,23 +59,28 @@ export default function ShoutoutCard({
             )
           })}
         </div>
-        <span style={{ fontSize: 17, fontWeight: 600 }}>
+        <TextPanel
+          as='span'
+          style={{ padding: '5px 10px', fontSize: 17, fontWeight: 600 }}
+        >
           Shoutout {shoutoutIndex + 1} of {data.shoutouts.length}
-        </span>
+        </TextPanel>
       </div>
 
-      <h2
+      <TextPanel
+        as='h2'
         style={{
-          margin: '14px 24px 0',
+          margin: '14px 20px 0',
           fontFamily: FONT_BOARD,
           fontWeight: 900,
-          fontSize: fitSize(name, 64, 330),
+          fontSize: fitSize(name, 64, 300),
+          padding: '10px 14px 8px',
           lineHeight: 0.9,
           textTransform: 'uppercase',
         }}
       >
         {name}
-      </h2>
+      </TextPanel>
 
       <Board margin='22px 20px 0'>
         <Slot
@@ -100,7 +106,7 @@ export default function ShoutoutCard({
         </Slot>
       </Board>
 
-      <Fact style={{ margin: '24px 24px 0' }}>{shoutout.copy}</Fact>
+      <Fact style={{ margin: '20px 20px 0' }}>{shoutout.copy}</Fact>
 
       <div style={{ marginTop: 'auto', paddingBottom: 18 }}>
         <div style={{ margin: '0 -40px 0 30px', width: 440 }}>

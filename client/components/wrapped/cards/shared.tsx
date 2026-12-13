@@ -63,8 +63,12 @@ export const ordinal = (n: number): string => {
   }
 }
 
-export const shortRace = (raceName: string): string =>
-  raceName.replace(/\s*grand prix$/i, '').trim() || raceName
+// What a board shows for a race: the circuit location ("Shanghai"), else the
+// full race name, else "Round N". Body copy uses the full race name instead.
+export const raceLabel = (
+  race: { location: string; raceName: string },
+  round: number
+): string => race.location.trim() || race.raceName.trim() || `Round ${round}`
 
 export const percent = (share: number): number => Math.round(share * 100)
 
@@ -113,18 +117,39 @@ export function CardShell({ colors, variant, children }: ShellProps) {
   )
 }
 
+interface TextPanelProps {
+  children: ReactNode
+  as?: 'div' | 'p' | 'h1' | 'h2' | 'span'
+  style?: CSSProperties
+}
+
+// A soft dark panel for text that sits directly on the livery stripes. The
+// text inside is always chalk, whatever the livery ink is.
+export function TextPanel({
+  children,
+  as: Tag = 'div',
+  style,
+}: TextPanelProps) {
+  return (
+    <Tag className={styles.textPanel} style={style}>
+      {children}
+    </Tag>
+  )
+}
+
 export function Heading({ children }: { children: ReactNode }) {
   return (
-    <p
+    <TextPanel
+      as='p'
       style={{
-        margin: '24px 24px 0',
+        margin: '20px 20px 0',
         fontSize: 22,
         fontWeight: 600,
         lineHeight: 1.2,
       }}
     >
       {children}
-    </p>
+    </TextPanel>
   )
 }
 
@@ -142,17 +167,18 @@ export function Fact({
 }) {
   if (!children) return null
   return (
-    <p
+    <TextPanel
+      as='p'
       style={{
-        margin: '18px 24px 0',
+        margin: '16px 20px 0',
         fontSize: COPY_SIZE,
-        lineHeight: 1.28,
-        maxWidth: 346,
+        lineHeight: 1.25,
+        maxWidth: 350,
         ...style,
       }}
     >
       {children}
-    </p>
+    </TextPanel>
   )
 }
 

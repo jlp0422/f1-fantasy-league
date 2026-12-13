@@ -384,7 +384,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
     {
       when: (c) => c.best.points >= c.leagueBestRoundPoints,
       text: (c) =>
-        `${pts(c.best.points)}${atRace(c.best.raceName)}, round ${
+        `${pts(c.best.points)}${atRace(c.best.raceName)}, Round ${
           c.best.round
         }. The most anyone scored in one round all year.`,
     },
@@ -392,7 +392,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
       when: (c) => c.best.drivers.length > 0,
       text: (c) => {
         const top = [...c.best.drivers].sort((a, b) => b.points - a.points)[0]
-        return `${pts(c.best.points)}${atRace(c.best.raceName)}, round ${
+        return `${pts(c.best.points)}${atRace(c.best.raceName)}, Round ${
           c.best.round
         }, with ${top.name} contributing ${fmt(top.points)}.`
       },
@@ -400,7 +400,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
     {
       when: always,
       text: (c) =>
-        `${pts(c.best.points)}${atRace(c.best.raceName)}, round ${
+        `${pts(c.best.points)}${atRace(c.best.raceName)}, Round ${
           c.best.round
         }.`,
     },
@@ -410,7 +410,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
     {
       when: (c) => c.worst.points === 0,
       text: (c) =>
-        `Zero points${atRace(c.worst.raceName)}, round ${
+        `Zero points${atRace(c.worst.raceName)}, Round ${
           c.worst.round
         }. The yellow flag was for you.`,
     },
@@ -434,7 +434,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
     {
       when: always,
       text: (c) =>
-        `${pts(c.worst.points)}${atRace(c.worst.raceName)}, round ${
+        `${pts(c.worst.points)}${atRace(c.worst.raceName)}, Round ${
           c.worst.round
         }. Your toughest weekend of the year.`,
     },
@@ -455,7 +455,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         )}. Longest streak in the top three: ${count(
           c.form.longestTopThreeStreak.length,
           'round'
-        )}, round ${c.form.longestTopThreeStreak.fromRound} to round ${
+        )}, Round ${c.form.longestTopThreeStreak.fromRound} to Round ${
           c.form.longestTopThreeStreak.toRound
         }.`,
     },
@@ -508,7 +508,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         const bust = c.draft.bust as NonNullable<CopyContext['draft']['bust']>
         return `${bust.driverName}, taken ${ordinal(
           bust.pickNumber
-        )}, was released after round ${
+        )}, was released after Round ${
           releasedAfter(c, s) as number
         }. No hard feelings, mostly.`
       },
@@ -577,7 +577,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
           'place'
         )} made up on Sundays. Best climb: ${climb.driverName}, from ${ordinal(
           climb.from
-        )} to ${ordinal(climb.to)} at round ${climb.round}.`
+        )} to ${ordinal(climb.to)} at Round ${climb.round}.`
       },
     },
     {
@@ -624,9 +624,9 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
       text: (c) => {
         const r = reversal(c) as NonNullable<ReturnType<typeof reversal>>
         const dropped =
-          r.droppedRound !== null ? ` ahead of round ${r.droppedRound}` : ''
+          r.droppedRound !== null ? ` ahead of Round ${r.droppedRound}` : ''
         const back =
-          r.backRound !== null ? ` ahead of round ${r.backRound}` : ' later'
+          r.backRound !== null ? ` ahead of Round ${r.backRound}` : ' later'
         return `You dropped ${r.name}${dropped} and picked them back up${back}. Growth isn't always linear.`
       },
     },
@@ -717,7 +717,7 @@ const SHOUTOUT_TEMPLATES: Template<ShoutoutContext>[] = [
     when: award('big-weekend'),
     text: (c) => {
       const w = c.best
-      return `${pts(w.points)}${atRace(w.raceName)}, round ${
+      return `${pts(w.points)}${atRace(w.raceName)}, Round ${
         w.round
       }, their high point of the season.`
     },

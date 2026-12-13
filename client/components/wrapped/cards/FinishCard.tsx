@@ -8,7 +8,7 @@ import { CHALK } from '../tokens'
 export default function FinishCard({ team, data }: CardProps) {
   const title = data.isComplete
     ? 'You finished the season'
-    : `You are P${team.position} after round ${data.roundsCompleted}`
+    : `You are P${team.position} after Round ${data.roundsCompleted}`
   const place = `P${team.position}`
   const points = `${fmt(team.points)} PTS`
   const share = `${percent(team.leagueShare)}% of all points`

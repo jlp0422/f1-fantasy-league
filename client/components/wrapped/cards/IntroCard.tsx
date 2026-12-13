@@ -3,7 +3,7 @@ import { HAS_IMAGES_BY_SEASON } from '@/constants/index'
 import { getCloudinaryCarUrl } from '@/helpers/cars'
 import LiveryCar from '../art/LiveryCar'
 import { BOARD, CHALK, FONT_BOARD } from '../tokens'
-import { Board, CardShell } from './shared'
+import { CardShell, TextPanel } from './shared'
 import type { CardProps } from './shared'
 
 // Long names step down so the card still fits a phone screen.
@@ -22,9 +22,10 @@ export default function IntroCard({ team, data }: CardProps) {
 
   return (
     <CardShell colors={colors} variant={0}>
-      <div
+      <TextPanel
         style={{
-          padding: '28px 24px 0',
+          margin: '24px 20px 0',
+          padding: '12px 14px',
           display: 'flex',
           flexDirection: 'column',
           gap: 6,
@@ -52,7 +53,7 @@ export default function IntroCard({ team, data }: CardProps) {
             Team principal {team.team.principal}
           </p>
         )}
-      </div>
+      </TextPanel>
 
       {showPhoto ? (
         <div style={{ margin: '28px 0 0 24px', width: 200, lineHeight: 0 }}>
@@ -95,34 +96,29 @@ export default function IntroCard({ team, data }: CardProps) {
       <div
         style={{
           marginTop: 'auto',
-          padding: '0 24px 40px',
+          padding: '0 20px 36px',
           display: 'flex',
           flexDirection: 'column',
           gap: 18,
         }}
       >
         {team.copy.intro && (
-          <Board
-            margin='0'
-            animate={false}
-            flat
+          <TextPanel
             style={{
-              alignSelf: 'flex-start',
               maxWidth: 330,
-              padding: '14px 18px 12px',
-              gap: 0,
-              color: CHALK,
-              borderRadius: 4,
+              padding: '12px 14px',
               fontSize: 23,
               lineHeight: 1.25,
             }}
           >
             {team.copy.intro}
-          </Board>
+          </TextPanel>
         )}
-        <p
+        <TextPanel
+          as='p'
           style={{
             margin: 0,
+            padding: '6px 12px',
             fontSize: 17,
             fontWeight: 600,
             display: 'flex',
@@ -144,7 +140,7 @@ export default function IntroCard({ team, data }: CardProps) {
           >
             <path d='M6 3l5 5-5 5' />
           </svg>
-        </p>
+        </TextPanel>
       </div>
     </CardShell>
   )

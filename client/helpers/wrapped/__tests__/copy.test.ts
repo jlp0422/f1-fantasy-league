@@ -263,14 +263,14 @@ describe('copyFor', () => {
 
     it('names the last completed round before the swap', () => {
       const texts = candidates(bustCtx(7, [1, 2, 3, 4, 6, 7]))
-      expect(texts.join(' ')).toContain('was released after round 6')
+      expect(texts.join(' ')).toContain('was released after Round 6')
     })
 
     it('skips a cancelled round rather than naming it', () => {
       // Round 5 was cancelled; the replacement's first scored round is 6.
       const text = candidates(bustCtx(5, [1, 2, 3, 4, 6, 7])).join(' ')
-      expect(text).toContain('was released after round 4')
-      expect(text).not.toContain('round 5')
+      expect(text).toContain('was released after Round 4')
+      expect(text).not.toContain('Round 5')
     })
 
     it('uses the plain variant when no round came before the swap', () => {
@@ -304,8 +304,8 @@ describe('copyFor', () => {
     })
     const text = copyFor('swaps', ctx, 'x')
     expect(text).toContain('You dropped Lance Stroll')
-    expect(text).toContain('ahead of round 6')
-    expect(text).not.toContain('round 5')
+    expect(text).toContain('ahead of Round 6')
+    expect(text).not.toContain('Round 5')
   })
 
   it('adds the tanking aside when the team behind was tanking', () => {
@@ -385,7 +385,7 @@ describe('copyFor', () => {
       .filter((t) => t.when(ctx))
       .map((t) => t.text(ctx))
     expect(texts).toContain(
-      'Lance Stroll, taken 3rd, was released after round 1. No hard feelings, mostly.'
+      'Lance Stroll, taken 3rd, was released after Round 1. No hard feelings, mostly.'
     )
   })
 

@@ -9,7 +9,7 @@ import {
   accentOf,
   fitSize,
   fmt,
-  shortRace,
+  raceLabel,
 } from './shared'
 import type { LeagueCardProps } from './shared'
 
@@ -19,7 +19,7 @@ export default function LeagueBiggestCard({ team, data }: LeagueCardProps) {
   const big = data.league.biggestWeekend
   const owner = data.teams.find((t) => t.team.id === big.teamId) ?? team
   if (!owner) return null
-  const race = shortRace(big.raceName)
+  const race = raceLabel(big, big.round)
   const points = `+${fmt(big.points)}`
   const name = teamLabel(owner.team)
   return (

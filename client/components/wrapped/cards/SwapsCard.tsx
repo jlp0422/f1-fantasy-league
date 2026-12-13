@@ -1,7 +1,7 @@
 import LiveryCar from '../art/LiveryCar'
 import { BOARD, CHALK, FONT_BOARD, MUTED } from '../tokens'
 import StatCard from './StatCard'
-import { Board, Slot, accentOf, fitSize, fmt } from './shared'
+import { Board, Slot, TextPanel, accentOf, fitSize, fmt } from './shared'
 import type { CardProps } from './shared'
 
 // Rows beyond this are summarised so the card fits a phone screen.
@@ -117,8 +117,13 @@ export default function SwapsCard({ team }: CardProps) {
           </li>
         ))}
         {hidden > 0 && (
-          <li style={{ fontSize: 16, fontWeight: 600 }}>
-            and {hidden} more {hidden === 1 ? 'swap' : 'swaps'}
+          <li style={{ display: 'flex' }}>
+            <TextPanel
+              as='span'
+              style={{ padding: '6px 12px', fontSize: 16, fontWeight: 600 }}
+            >
+              and {hidden} more {hidden === 1 ? 'swap' : 'swaps'}
+            </TextPanel>
           </li>
         )}
       </ul>

@@ -7,11 +7,11 @@ import StatCard from './StatCard'
 import {
   Board,
   Slot,
+  TextPanel,
   accentOf,
   fitSize,
   fmt,
-  ruleColor,
-  shortRace,
+  raceLabel,
   surname,
 } from './shared'
 import type { CardProps } from './shared'
@@ -31,7 +31,7 @@ interface Props extends CardProps {
 export default function WeekendCard({ team, data, kind }: Props) {
   const weekend = team[kind]
   const isBest = kind === 'best'
-  const race = shortRace(weekend.raceName)
+  const race = raceLabel(weekend, weekend.round)
   const round = `R${weekend.round}`
   const points = `${weekend.points >= 0 ? '+' : ''}${fmt(weekend.points)}`
   const variant: LiveryVariant = isBest ? 0 : 1
@@ -80,12 +80,14 @@ export default function WeekendCard({ team, data, kind }: Props) {
           {points}
         </Slot>
       </Board>
-      <div
+      <TextPanel
         style={{
-          margin: '24px 24px 0',
+          margin: '14px 20px 0',
+          alignSelf: 'stretch',
           display: 'flex',
           flexDirection: 'column',
-          gap: 10,
+          gap: 8,
+          padding: '10px 14px',
         }}
       >
         {weekend.drivers.map((d) => (
@@ -96,8 +98,8 @@ export default function WeekendCard({ team, data, kind }: Props) {
               justifyContent: 'space-between',
               alignItems: 'baseline',
               gap: 12,
-              borderBottom: `2px solid ${ruleColor(team.colors)}`,
-              paddingBottom: 8,
+              borderBottom: '2px solid rgba(242, 243, 245, 0.3)',
+              paddingBottom: 6,
             }}
           >
             <span style={{ fontSize: 20, fontWeight: 600 }}>
@@ -110,7 +112,7 @@ export default function WeekendCard({ team, data, kind }: Props) {
             </span>
           </div>
         ))}
-      </div>
+      </TextPanel>
     </StatCard>
   )
 }

@@ -139,6 +139,20 @@
   box-shadow: none;
 }
 
+/* Soft panel behind text that sits directly on the livery stripes. */
+
+.textPanel {
+  align-self: flex-start;
+  box-sizing: border-box;
+  max-width: calc(100% - 40px);
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(31, 34, 37, 0.55);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  color: #f2f3f5;
+}
+
 /* Pit board */
 
 .board {

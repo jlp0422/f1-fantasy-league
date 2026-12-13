@@ -4,7 +4,7 @@ import type { TeamRef } from '@/helpers/wrapped/types'
 import LiveryCar from '../art/LiveryCar'
 import { BOARD } from '../tokens'
 import StatCard from './StatCard'
-import { Board, Slot, fitSize, fmt, onBoard } from './shared'
+import { Board, Slot, TextPanel, fitSize, fmt, onBoard } from './shared'
 import type { CardProps } from './shared'
 
 const DRS_GREEN = '#22C55E'
@@ -112,9 +112,17 @@ export default function RivalryCard({ team, data }: CardProps) {
               background: `repeating-linear-gradient(90deg, ${DRS_GREEN} 0 10px, transparent 10px 18px)`,
             }}
           />
-          <span style={{ fontSize: 16, fontWeight: 600 }}>
+          <TextPanel
+            as='span'
+            style={{
+              alignSelf: 'center',
+              padding: '4px 10px',
+              fontSize: 16,
+              fontWeight: 600,
+            }}
+          >
             {fmt(gap)} {gap === 1 ? 'point' : 'points'}
-          </span>
+          </TextPanel>
         </div>
       )}
       <div

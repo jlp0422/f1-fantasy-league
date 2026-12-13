@@ -11,7 +11,7 @@ import { readableInk } from '../Livery'
 import TimingScreen from '../art/TimingScreen'
 import { CHALK, FONT_BODY, MUTED, SCREEN_BORDER } from '../tokens'
 import StatCard from './StatCard'
-import { accentOf } from './shared'
+import { TextPanel, accentOf } from './shared'
 import type { CardProps } from './shared'
 
 const OTHERS = '#5A6068'
@@ -57,9 +57,10 @@ export default function ArcCard({ team, data }: CardProps) {
       fact={team.copy.arc}
     >
       {headlineText && (
-        <h2
+        <TextPanel
+          as='h2'
           style={{
-            margin: '6px 24px 0',
+            margin: '8px 20px 0',
             fontFamily:
               'var(--font-board, "Big Shoulders Display"), sans-serif',
             fontWeight: 900,
@@ -69,7 +70,7 @@ export default function ArcCard({ team, data }: CardProps) {
           }}
         >
           {headlineText}
-        </h2>
+        </TextPanel>
       )}
       <div style={{ margin: '22px 20px 0' }}>
         <TimingScreen
