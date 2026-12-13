@@ -8,6 +8,10 @@ export interface StoryCard {
 const shoutoutCards = (data: WrappedData): StoryCard[] =>
   data.shoutouts.map((_, i) => ({ kind: 'shoutout', shoutoutIndex: i }))
 
+// The couples card is only worth showing when someone is paired.
+const couplesCard = (data: WrappedData): StoryCard[] =>
+  data.couples.length > 0 ? [{ kind: 'couples' }] : []
+
 export const buildSequence = (
   team: TeamWrapped,
   data: WrappedData
@@ -25,7 +29,9 @@ export const buildSequence = (
   }
   cards.push({ kind: 'places' }, { kind: 'dnfs' })
   if (team.swaps.length > 0) cards.push({ kind: 'swaps' })
-  cards.push({ kind: 'arc' }, ...shoutoutCards(data), { kind: 'outro' })
+  cards.push({ kind: 'arc' }, ...couplesCard(data), ...shoutoutCards(data), {
+    kind: 'outro',
+  })
   return cards
 }
 
@@ -33,6 +39,7 @@ export const buildLeagueSequence = (data: WrappedData): StoryCard[] => [
   { kind: 'league-intro' },
   { kind: 'league-order' },
   { kind: 'league-biggest' },
+  ...couplesCard(data),
   ...shoutoutCards(data),
   { kind: 'outro' },
 ]

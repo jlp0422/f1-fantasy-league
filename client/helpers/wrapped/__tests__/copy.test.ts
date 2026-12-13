@@ -163,6 +163,7 @@ const leagueCtx = (over: Partial<LeagueContext> = {}): LeagueContext => ({
     points: 61,
   },
   leagueBestRoundPoints: 61,
+  couples: [],
   ...over,
 })
 
@@ -569,8 +570,15 @@ describe('template tables', () => {
     for (const award of awards) {
       for (const t of copyTemplates.shoutout) check(t.text(shoutoutCtx(award)))
     }
+    const pairs = [1, 2].map((n) => ({
+      lastName: `Name${n}`,
+      name: `The Name${n}s`,
+      teams: [ref(n * 2, `Team ${n * 2}`), ref(n * 2 + 1, `Team ${n * 2 + 1}`)],
+      points: 100 - n,
+      position: n,
+    }))
     for (const templates of Object.values(copyTemplates.league)) {
-      for (const t of templates) check(t.text(leagueCtx()))
+      for (const t of templates) check(t.text(leagueCtx({ couples: pairs })))
     }
   })
 })
@@ -652,5 +660,72 @@ describe('team labels in copy', () => {
       expect(copyFor('finish', last, seed)).not.toContain('hold the table up')
     }
     expect(copyFor('finish', last, 'a')).toBe('Finished 8th with 120 points.')
+  })
+})
+
+describe('couples copy', () => {
+  const pair = (name: string, points: number, ids: number[]) => ({
+    lastName: name,
+    name: `The ${name}s`,
+    teams: ids.map((id) => ref(id, `Team ${id}`)),
+    points,
+    position: 0,
+  })
+  const withCouples = (
+    list: ReturnType<typeof pair>[],
+    over: Partial<LeagueContext> = {}
+  ) =>
+    leagueCtx({
+      couples: list.map((c, i) => ({ ...c, position: i + 1 })),
+      ...over,
+    })
+
+  it('states the household title with combined points', () => {
+    const ctx = withCouples([
+      pair('Ehrlich', 1230.5, [2, 7]),
+      pair('Philipson', 1188, [3, 5]),
+    ])
+    expect(copyFor('couples', ctx, 'x')).toBe(
+      'The Ehrlichs took the household title with 1230.5 combined points.'
+    )
+  })
+
+  it('adds an aside only for a 1 to 5 point margin', () => {
+    const close = withCouples([
+      pair('Ehrlich', 1000, [2, 7]),
+      pair('Philipson', 997, [3, 5]),
+    ])
+    expect(copyFor('couples', close, 'x')).toBe(
+      'The Ehrlichs took the household title with 1000 combined points. That was 3 points ahead of The Philipsons.'
+    )
+    for (const margin of [0.5, 6, 40]) {
+      const ctx = withCouples([
+        pair('Ehrlich', 1000, [2, 7]),
+        pair('Philipson', 1000 - margin, [3, 5]),
+      ])
+      expect(copyFor('couples', ctx, 'x')).toBe(
+        'The Ehrlichs took the household title with 1000 combined points.'
+      )
+    }
+  })
+
+  it('notes a couple that holds first and last place', () => {
+    const ctx = withCouples(
+      [pair('Ehrlich', 1000, [1, 8]), pair('Philipson', 700, [3, 5])],
+      {
+        first: { team: ref(1, 'Winners'), points: 500 },
+        last: { team: ref(8, 'Slowpokes'), points: 50 },
+      }
+    )
+    expect(copyFor('couples', ctx, 'x')).toContain(
+      'One of their teams finished first overall, the other last.'
+    )
+  })
+
+  it('does not mention a margin for a single couple', () => {
+    const ctx = withCouples([pair('Ehrlich', 1000, [2, 7])])
+    expect(copyFor('couples', ctx, 'x')).toBe(
+      'The Ehrlichs took the household title with 1000 combined points.'
+    )
   })
 })

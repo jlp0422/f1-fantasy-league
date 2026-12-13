@@ -1,5 +1,6 @@
 import { ordinal } from '@/helpers/utils'
 import type { SwapImpact } from './draft'
+import type { Couple } from './couples'
 import { teamLabel } from './label'
 import type { Shoutout } from './shoutouts'
 import type { CardKind, TeamRef, TeamWrapped } from './types'
@@ -54,13 +55,19 @@ export interface LeagueContext {
     points: number
   }
   leagueBestRoundPoints: number
+  // Principal-last-name pairs, best first. May be empty.
+  couples: Couple[]
 }
 
 export type TeamCardKind = Exclude<
   CardKind,
-  'shoutout' | 'league-intro' | 'league-order' | 'league-biggest'
+  'shoutout' | 'league-intro' | 'league-order' | 'league-biggest' | 'couples'
 >
-export type LeagueCardKind = 'league-intro' | 'league-order' | 'league-biggest'
+export type LeagueCardKind =
+  | 'league-intro'
+  | 'league-order'
+  | 'league-biggest'
+  | 'couples'
 
 interface Template<C> {
   when: (ctx: C) => boolean
@@ -156,6 +163,18 @@ const reversal = (
 }
 
 const always = (): boolean => true
+
+// Points between the top two couples, or null with fewer than two.
+const coupleMargin = (c: LeagueContext): number | null =>
+  c.couples.length < 2 ? null : c.couples[0].points - c.couples[1].points
+
+const coupleLine = (c: LeagueContext): string => {
+  const top = c.couples[0]
+  if (top === undefined) return ''
+  return `${top.name} took the household title with ${fmt(
+    top.points
+  )} combined ${top.points === 1 ? 'point' : 'points'}.`
+}
 
 // ---------------------------------------------------------------------------
 // Team templates
@@ -852,6 +871,37 @@ const LEAGUE_TEMPLATES: Record<
         )}${atRace(c.biggestWeekend.raceName)}${inPlace(
           c.biggestWeekend.location
         )}, the biggest round of the year.`,
+    },
+  ],
+
+  couples: [
+    {
+      // The top couple holds both the first and the last place overall.
+      when: (c) => {
+        const top = c.couples[0]
+        if (top === undefined) return false
+        const ids = top.teams.map((t) => t.id)
+        return ids.includes(c.first.team.id) && ids.includes(c.last.team.id)
+      },
+      text: (c) =>
+        `${coupleLine(
+          c
+        )} One of their teams finished first overall, the other last.`,
+    },
+    {
+      // A close household title: 1 to 5 points.
+      when: (c) => {
+        const margin = coupleMargin(c)
+        return margin !== null && margin >= 1 && margin <= 5
+      },
+      text: (c) =>
+        `${coupleLine(c)} That was ${pts(coupleMargin(c) as number)} ahead of ${
+          c.couples[1].name
+        }.`,
+    },
+    {
+      when: always,
+      text: (c) => coupleLine(c),
     },
   ],
 

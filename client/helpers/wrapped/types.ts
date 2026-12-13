@@ -1,3 +1,4 @@
+import type { Couple } from './couples'
 import type { SwapImpact, draftVerdict } from './draft'
 import type { Shoutout } from './shoutouts'
 import type { WeekendStat, dnfs, form, headToHead, mvp } from './stats'
@@ -80,6 +81,7 @@ export type CardKind =
   | 'league-intro'
   | 'league-order'
   | 'league-biggest'
+  | 'couples'
 
 export type H2H = ReturnType<typeof headToHead>
 
@@ -129,6 +131,8 @@ export interface WrappedData {
   arcRounds: number[]
   totalRounds: number
   teams: TeamWrapped[]
+  // Teams grouped by principal last name; empty when nobody is paired.
+  couples: Couple[]
   shoutouts: (Shoutout & { copy: string })[]
   league: {
     biggestWeekend: {

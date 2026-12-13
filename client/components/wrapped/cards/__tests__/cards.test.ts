@@ -5,6 +5,7 @@ import { makeLeague } from '@/helpers/wrapped/__fixtures__/season'
 import { buildSequence, buildLeagueSequence } from '@/helpers/wrapped/story'
 import {
   ArcCard,
+  CouplesCard,
   IntroCard,
   LeagueBiggestCard,
   OutroCard,
@@ -47,6 +48,27 @@ describe('cardFor', () => {
     expect(cardFor('league-biggest', { team: null, data })?.type).toBe(
       LeagueBiggestCard
     )
+  })
+
+  it('maps the couples card', () => {
+    const paired = buildWrapped({
+      ...makeLeague(8, 6),
+      teams: makeLeague(8, 6).teams.map((t, i) => ({
+        ...t,
+        principal: `Pat ${i < 4 ? 'Smith' : 'Jones'}`,
+      })),
+    })
+    expect(cardFor('couples', { team: null, data: paired })?.type).toBe(
+      CouplesCard
+    )
+    expect(cardInk('couples', { team: null, data: paired })).toBe('light')
+    expect(paired.couples.map((c) => c.name).sort()).toEqual([
+      'The Joneses',
+      'The Smiths',
+    ])
+    expect(
+      cardFor('couples', { team: paired.teams[0], data: paired })?.type
+    ).toBe(CouplesCard)
   })
 
   it('passes the shoutout index and restart handler through', () => {

@@ -7,6 +7,7 @@ import {
   type LeagueContext,
   type ShoutoutContext,
 } from './copy'
+import { couples } from './couples'
 import { draftVerdict, swapImpact } from './draft'
 import { assignShoutouts } from './shoutouts'
 import {
@@ -98,6 +99,7 @@ const emptyData = (
   arcRounds: [],
   totalRounds,
   teams: [],
+  couples: [],
   shoutouts: [],
   league: {
     biggestWeekend: {
@@ -229,6 +231,7 @@ export const buildWrapped = (input: WrappedInput): WrappedData => {
     }
   })
 
+  const couplesList = couples(input)
   const first = order[0]
   const last = order[order.length - 1]
   const leagueCtx: LeagueContext = {
@@ -251,6 +254,7 @@ export const buildWrapped = (input: WrappedInput): WrappedData => {
       points: biggestWeekend.points,
     },
     leagueBestRoundPoints: biggestWeekend.points,
+    couples: couplesList,
   }
   const leagueSeed = (kind: string) => `league-${input.season}-${kind}`
 
@@ -261,6 +265,7 @@ export const buildWrapped = (input: WrappedInput): WrappedData => {
     arcRounds: rounds,
     totalRounds,
     teams: teams.map((t) => t.wrapped),
+    couples: couplesList,
     shoutouts,
     league: {
       biggestWeekend,
@@ -282,6 +287,11 @@ export const buildWrapped = (input: WrappedInput): WrappedData => {
           leagueSeed('league-biggest')
         ),
         outro: copyFor('outro', leagueCtx, leagueSeed('outro')),
+        ...(couplesList.length > 0
+          ? {
+              couples: copyFor('couples', leagueCtx, leagueSeed('couples')),
+            }
+          : {}),
       },
     },
   }

@@ -4,6 +4,7 @@ import type { CardKind, TeamWrapped, WrappedData } from '@/helpers/wrapped'
 import type { Ink } from '../Livery'
 import ArcCard from './ArcCard'
 import BestCard from './BestCard'
+import CouplesCard from './CouplesCard'
 import DnfsCard from './DnfsCard'
 import DraftCard from './DraftCard'
 import FinishCard from './FinishCard'
@@ -24,6 +25,7 @@ import { inkFor } from './shared'
 export {
   ArcCard,
   BestCard,
+  CouplesCard,
   DnfsCard,
   DraftCard,
   FinishCard,
@@ -83,6 +85,8 @@ export const cardFor = (
       return createElement(LeagueBiggestCard, { team, data })
     case 'shoutout':
       return createElement(ShoutoutCard, { team, data, shoutoutIndex })
+    case 'couples':
+      return createElement(CouplesCard, { team, data })
     case 'outro':
       return createElement(OutroCard, { team, data, onRestart })
     default: {
@@ -110,6 +114,7 @@ export const cardInk = (
     }
     case 'league-intro':
     case 'league-order':
+    case 'couples':
     case 'outro':
       return 'light'
     default:
