@@ -9,6 +9,7 @@ import {
   accentOf,
   fitSize,
   fmt,
+  RaceSlot,
   raceLabel,
 } from './shared'
 import type { LeagueCardProps } from './shared'
@@ -44,13 +45,7 @@ export default function LeagueBiggestCard({ team, data }: LeagueCardProps) {
           >
             R{big.round}
           </Slot>
-          <Slot
-            size={fitSize(race, 46, 170)}
-            weight={700}
-            padding='8px 14px 4px'
-          >
-            {race}
-          </Slot>
+          <RaceSlot label={race} />
         </div>
         <Slot
           size={fitSize(points, 150)}

@@ -63,12 +63,12 @@ export const ordinal = (n: number): string => {
   }
 }
 
-// What a board shows for a race: the circuit location ("Shanghai"), else the
-// full race name, else "Round N". Body copy uses the full race name instead.
+// What a board shows for a race: the full race name ("Chinese Grand Prix"),
+// else the circuit location, else "Round N".
 export const raceLabel = (
   race: { location: string; raceName: string },
   round: number
-): string => race.location.trim() || race.raceName.trim() || `Round ${round}`
+): string => race.raceName.trim() || race.location.trim() || `Round ${round}`
 
 export const percent = (share: number): number => Math.round(share * 100)
 
@@ -92,6 +92,51 @@ export const fitSize = (text: string, max: number, width = 296): number =>
     16,
     Math.min(max, Math.floor(width / (Math.max(text.length, 1) * 0.5)))
   )
+
+// Smallest logical size a race name may be set at on a board.
+export const RACE_MIN_SIZE = 28
+// Text width inside the race slot next to the round number.
+export const RACE_WIDTH = 200
+
+// Lines a race label is set on: one if it fits at RACE_MIN_SIZE or larger,
+// otherwise "Grand Prix" drops to a second line (or the label splits at the
+// space nearest its middle when it has no "Grand Prix" suffix).
+export const raceLines = (label: string): string[] => {
+  const text = label.trim()
+  if (fitSize(text, 46, RACE_WIDTH) >= RACE_MIN_SIZE) return [text]
+  const gp = /^(.*\S)\s+(Grand Prix)$/i.exec(text)
+  if (gp) return [gp[1], gp[2]]
+  const spaces = [...text.matchAll(/\s/g)].map((m) => m.index ?? 0)
+  if (spaces.length === 0) return [text]
+  const mid = text.length / 2
+  const at = spaces.reduce((a, b) =>
+    Math.abs(b - mid) < Math.abs(a - mid) ? b : a
+  )
+  return [text.slice(0, at), text.slice(at + 1)]
+}
+
+// The pit board slot next to the round number, holding the race label.
+export function RaceSlot({ label }: { label: string }) {
+  const lines = raceLines(label)
+  const widest = lines.reduce((a, b) => (b.length > a.length ? b : a), '')
+  return (
+    <Slot
+      size={fitSize(widest, lines.length > 1 ? 40 : 46, RACE_WIDTH)}
+      weight={700}
+      lineHeight={lines.length > 1 ? 1.05 : 1}
+      padding='8px 14px 4px'
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+      }}
+    >
+      {lines.map((line) => (
+        <span key={line}>{line}</span>
+      ))}
+    </Slot>
+  )
+}
 
 interface ShellProps {
   colors: TeamColors

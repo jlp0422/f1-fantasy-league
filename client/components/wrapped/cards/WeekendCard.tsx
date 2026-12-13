@@ -11,6 +11,7 @@ import {
   accentOf,
   fitSize,
   fmt,
+  RaceSlot,
   raceLabel,
   surname,
 } from './shared'
@@ -63,13 +64,7 @@ export default function WeekendCard({ team, data, kind }: Props) {
           >
             {round}
           </Slot>
-          <Slot
-            size={fitSize(race, 46, 170)}
-            weight={700}
-            padding='8px 14px 4px'
-          >
-            {race}
-          </Slot>
+          <RaceSlot label={race} />
         </div>
         <Slot
           size={fitSize(points, 150)}

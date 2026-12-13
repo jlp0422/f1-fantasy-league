@@ -13,7 +13,15 @@ import {
   cardFor,
   cardInk,
 } from '../index'
-import { fitSize, ordinal, raceLabel, surname } from '../shared'
+import {
+  RACE_MIN_SIZE,
+  RACE_WIDTH,
+  fitSize,
+  ordinal,
+  raceLabel,
+  raceLines,
+  surname,
+} from '../shared'
 
 const data = buildWrapped(makeLeague(8, 6))
 const team = data.teams[1]
@@ -126,11 +134,38 @@ describe('shared helpers', () => {
     ])
   })
 
-  it('labels a race by location, then full name, then round', () => {
+  it('labels a race by full name, then location, then round', () => {
     const race = { location: 'Shanghai', raceName: 'Chinese Grand Prix' }
-    expect(raceLabel(race, 2)).toBe('Shanghai')
-    expect(raceLabel({ ...race, location: '  ' }, 2)).toBe('Chinese Grand Prix')
+    expect(raceLabel(race, 2)).toBe('Chinese Grand Prix')
+    expect(raceLabel({ ...race, raceName: '  ' }, 2)).toBe('Shanghai')
     expect(raceLabel({ location: '', raceName: '' }, 2)).toBe('Round 2')
+  })
+
+  it('sets long race names on two lines at a legible size', () => {
+    const names = [
+      'Emilia-Romagna Grand Prix',
+      'São Paulo Grand Prix',
+      'Mexico City Grand Prix',
+      'Abu Dhabi Grand Prix',
+      'United States Grand Prix',
+      'Chinese Grand Prix',
+    ]
+    for (const name of names) {
+      const lines = raceLines(name)
+      expect(lines).toHaveLength(2)
+      expect(lines[1]).toBe('Grand Prix')
+      expect(lines.join(' ')).toBe(name)
+      const widest = lines[0].length > lines[1].length ? lines[0] : lines[1]
+      expect(fitSize(widest, 40, RACE_WIDTH)).toBeGreaterThanOrEqual(
+        RACE_MIN_SIZE
+      )
+    }
+  })
+
+  it('keeps short labels on one line and splits long ones without a suffix', () => {
+    expect(raceLines('Monaco')).toEqual(['Monaco'])
+    expect(raceLines('Round 12')).toEqual(['Round 12'])
+    expect(raceLines('Some Very Long Circuit Name')).toHaveLength(2)
   })
 
   it('shrinks board text to fit and never grows past the max', () => {
