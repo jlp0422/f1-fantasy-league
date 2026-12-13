@@ -15,17 +15,20 @@ interface Props {
   rows: (TowerRow | TimingTowerRow)[]
   colors?: Pick<TeamColors, 'secondary'>
   label?: string
+  // Width of the right-hand gap column, for longer text such as round lists.
+  gapWidth?: number
 }
 
 export default function TimingTower({
   rows,
   colors,
   label = 'Timing tower',
+  gapWidth = 96,
 }: Props) {
   const showPoints = rows.some((r) => r.points !== undefined)
   const columns = showPoints
     ? '34px 5px minmax(0, 1fr) 56px 76px'
-    : '44px 5px minmax(0, 1fr) 96px'
+    : `44px 5px minmax(0, 1fr) ${gapWidth}px`
   return (
     <ul
       aria-label={label}

@@ -1,12 +1,27 @@
 /* Season Wrapped: pit board stories. Fonts come from --font-board and
    --font-body, which the page sets. */
 
-@keyframes stripeSweep {
+/* Going forward the new card sweeps in from the right (right to left); going
+   back it sweeps in from the left (left to right). */
+@keyframes sweepForward {
   from {
-    clip-path: inset(0 100% 0 0);
+    clip-path: inset(0 0 0 100%);
+    transform: translateX(32px);
   }
   to {
     clip-path: inset(0 0 0 0);
+    transform: translateX(0);
+  }
+}
+
+@keyframes sweepBack {
+  from {
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-32px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: translateX(0);
   }
 }
 
@@ -21,17 +36,12 @@
   }
 }
 
-@keyframes segmentFill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+.sweepForward {
+  animation: sweepForward 450ms ease-out both;
 }
 
-.stripeSweep {
-  animation: stripeSweep 500ms ease-out both;
+.sweepBack {
+  animation: sweepBack 450ms ease-out both;
 }
 
 .boardSettle {
@@ -103,14 +113,7 @@
 .segmentFill {
   position: absolute;
   inset: 0;
-  transform-origin: left center;
   border-radius: 2px;
-}
-
-.segmentFillActive {
-  animation-name: segmentFill;
-  animation-timing-function: linear;
-  animation-fill-mode: both;
 }
 
 .close {
@@ -235,9 +238,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stripeSweep,
-  .boardSettle,
-  .segmentFillActive {
+  .sweepForward,
+  .sweepBack,
+  .boardSettle {
     animation: none;
   }
 }

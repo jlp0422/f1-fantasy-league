@@ -1,7 +1,8 @@
+import { teamLabel } from '@/helpers/wrapped'
 import LiveryCar from '../art/LiveryCar'
 import { teamCodes } from '@/helpers/wrapped/story'
 import { BOARD, CHALK, FONT_BOARD, FONT_BODY, MUTED, SCREEN } from '../tokens'
-import { fmt, TOP_INSET } from './shared'
+import { COPY_SIZE, fmt, TOP_INSET } from './shared'
 import type { LeagueCardProps } from './shared'
 import Chequer from '../art/Chequer'
 
@@ -128,14 +129,12 @@ export default function LeagueOrderCard({ data }: LeagueCardProps) {
               </span>
               <span
                 style={{
-                  fontSize: 14,
+                  fontSize: 15,
                   color: MUTED,
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
+                  overflowWrap: 'anywhere',
                 }}
               >
-                {t.team.name}
+                {teamLabel(t.team)}
               </span>
             </span>
             <span
@@ -167,7 +166,13 @@ export default function LeagueOrderCard({ data }: LeagueCardProps) {
       </ol>
 
       {copy && (
-        <p style={{ margin: '20px 20px 0', fontSize: 18, lineHeight: 1.35 }}>
+        <p
+          style={{
+            margin: '16px 20px 0',
+            fontSize: COPY_SIZE,
+            lineHeight: 1.28,
+          }}
+        >
           {copy}
         </p>
       )}

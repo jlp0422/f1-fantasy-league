@@ -1,4 +1,5 @@
 import type { H2H, TeamColors } from '@/helpers/wrapped'
+import { teamLabel } from '@/helpers/wrapped'
 import type { TeamRef } from '@/helpers/wrapped/types'
 import LiveryCar from '../art/LiveryCar'
 import { BOARD } from '../tokens'
@@ -23,13 +24,15 @@ function RivalBoard({
   colors: TeamColors | undefined
   position: number | undefined
 }) {
-  const heading = `vs ${rival.team.name}${position ? `, P${position}` : ''}`
+  const heading = `vs ${teamLabel(rival.team)}${
+    position ? `, P${position}` : ''
+  }`
   const { wins, losses, ties } = rival.h2h
   const record = `W ${wins}  L ${losses}${ties > 0 ? `  T ${ties}` : ''}`
   return (
     <Board margin='0' flat>
       <Slot
-        size={fitSize(heading, 26)}
+        size={fitSize(heading, 26, 300)}
         weight={700}
         lineHeight={1.1}
         padding='6px 14px 4px'

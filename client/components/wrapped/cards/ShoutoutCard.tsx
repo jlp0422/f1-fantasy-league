@@ -1,3 +1,4 @@
+import { teamLabel } from '@/helpers/wrapped'
 import AwardIcon from '../art/AwardIcon'
 import Chequer from '../art/Chequer'
 import LiveryCar from '../art/LiveryCar'
@@ -26,7 +27,7 @@ export default function ShoutoutCard({
   if (!owner) return null
   const { colors } = owner
   const accent = accentOf(colors)
-  const name = owner.team.name
+  const name = teamLabel(owner.team)
   const ring = inkFor(colors) === 'dark' ? BOARD : CHALK
 
   return (
@@ -99,7 +100,7 @@ export default function ShoutoutCard({
         </Slot>
       </Board>
 
-      <Fact style={{ margin: '30px 24px 0' }}>{shoutout.copy}</Fact>
+      <Fact style={{ margin: '24px 24px 0' }}>{shoutout.copy}</Fact>
 
       <div style={{ marginTop: 'auto', paddingBottom: 18 }}>
         <div style={{ margin: '0 -40px 0 30px', width: 440 }}>

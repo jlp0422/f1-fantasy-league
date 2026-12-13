@@ -41,18 +41,26 @@ export type StoryAction =
   | { type: 'next' }
   | { type: 'prev' }
   | { type: 'goto'; index: number }
-  | { type: 'pause' }
-  | { type: 'resume' }
+
+// `direction` is the way the last move went, so the player can slide the new
+// card in from the matching side.
+export type StoryDirection = 'forward' | 'back'
 
 export interface StoryState {
   index: number
-  paused: boolean
+  direction: StoryDirection
 }
 
 export type Selection = number | 'league'
 
 const clamp = (index: number, total: number): number =>
   Math.max(0, Math.min(index, Math.max(total - 1, 0)))
+
+const move = (state: StoryState, target: number, total: number): StoryState => {
+  const index = clamp(target, total)
+  if (index === state.index) return state
+  return { index, direction: index > state.index ? 'forward' : 'back' }
+}
 
 export const storyReducer = (
   state: StoryState,
@@ -61,15 +69,11 @@ export const storyReducer = (
 ): StoryState => {
   switch (action.type) {
     case 'next':
-      return { ...state, index: clamp(state.index + 1, total) }
+      return move(state, state.index + 1, total)
     case 'prev':
-      return { ...state, index: clamp(state.index - 1, total) }
+      return move(state, state.index - 1, total)
     case 'goto':
-      return { ...state, index: clamp(action.index, total) }
-    case 'pause':
-      return { ...state, paused: true }
-    case 'resume':
-      return { ...state, paused: false }
+      return move(state, action.index, total)
   }
 }
 

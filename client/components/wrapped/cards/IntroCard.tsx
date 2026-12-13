@@ -108,13 +108,13 @@ export default function IntroCard({ team, data }: CardProps) {
             flat
             style={{
               alignSelf: 'flex-start',
-              maxWidth: 270,
+              maxWidth: 330,
               padding: '14px 18px 12px',
               gap: 0,
               color: CHALK,
               borderRadius: 4,
-              fontSize: 19,
-              lineHeight: 1.3,
+              fontSize: 23,
+              lineHeight: 1.25,
             }}
           >
             {team.copy.intro}

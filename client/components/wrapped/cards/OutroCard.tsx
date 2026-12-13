@@ -1,8 +1,9 @@
+import { teamLabel } from '@/helpers/wrapped'
 import Link from 'next/link'
 import styles from '@/styles/Wrapped.module.css'
 import Chequer from '../art/Chequer'
 import { BOARD, CHALK, FONT_BOARD, FONT_BODY, MUTED } from '../tokens'
-import { fitSize, fmt, onBoard } from './shared'
+import { COPY_SIZE, fitSize, fmt, onBoard } from './shared'
 import type { LeagueCardProps } from './shared'
 
 interface Props extends LeagueCardProps {
@@ -65,8 +66,8 @@ export default function OutroCard({ team, data, onRestart }: Props) {
         <p
           style={{
             margin: '10px 24px 0',
-            fontSize: 18,
-            lineHeight: 1.35,
+            fontSize: COPY_SIZE,
+            lineHeight: 1.28,
             color: MUTED,
           }}
         >
@@ -78,10 +79,10 @@ export default function OutroCard({ team, data, onRestart }: Props) {
         style={{
           listStyle: 'none',
           padding: 0,
-          margin: '22px 24px 0',
+          margin: '18px 24px 0',
           display: 'flex',
           flexDirection: 'column',
-          gap: 12,
+          gap: 10,
         }}
       >
         {data.teams.map((t) => {
@@ -116,7 +117,7 @@ export default function OutroCard({ team, data, onRestart }: Props) {
                     fontWeight: mine ? 600 : 400,
                   }}
                 >
-                  {t.team.name}
+                  {teamLabel(t.team)}
                 </span>
                 <span
                   style={{

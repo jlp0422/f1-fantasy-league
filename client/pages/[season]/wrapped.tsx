@@ -338,11 +338,12 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
     throw error
   }
 
-  // Only a finished season is final, so only it is cached.
+  // Only a finished season is final, so only it is cached. Results are not
+  // corrected after the fact, so it is cached for a month.
   if (data.isComplete) {
     context.res.setHeader(
       'Cache-Control',
-      'public, s-maxage=3600, stale-while-revalidate=86400'
+      'public, s-maxage=2592000, stale-while-revalidate=31536000'
     )
   }
   return { props: { data } }

@@ -269,34 +269,47 @@ export const headToHead = (
   return { wins, losses, ties, bestMargin }
 }
 
-// The costliest DNF is in the DNF round where the team scored fewest points
-// (earliest round on a tie, lowest driverId if there are several).
+export interface DnfEntry {
+  round: number
+  raceName: string
+  location: string
+  driverName: string
+}
+
+// Every DNF, ordered by round (then driverId), and the costliest one: the DNF
+// in the round where the team scored fewest points (earliest round on a tie,
+// lowest driverId if there are several).
 export const dnfs = (
   input: WrappedInput,
   teamId: number
 ): {
   count: number
   costliest: { raceName: string; driverName: string; round: number } | null
+  list: DnfEntry[]
 } => {
-  const dnfRows = teamRows(input, teamId).filter(isDnfRow)
-  if (dnfRows.length === 0) return { count: 0, costliest: null }
+  const dnfRows = teamRows(input, teamId)
+    .filter(isDnfRow)
+    .sort((a, b) => a.round - b.round || a.driverId - b.driverId)
+  if (dnfRows.length === 0) return { count: 0, costliest: null, list: [] }
   const byRound = roundTotals(input)
-  const dnfRounds = Array.from(new Set(dnfRows.map((r) => r.round))).sort(
-    (a, b) => a - b
-  )
+  const dnfRounds = Array.from(new Set(dnfRows.map((r) => r.round)))
   const worstRound = dnfRounds.reduce((best, round) =>
     byRound[round][teamId] < byRound[best][teamId] ? round : best
   )
-  const row = dnfRows
-    .filter((r) => r.round === worstRound)
-    .reduce((best, r) => (r.driverId < best.driverId ? r : best))
-  const race = input.races.find((r) => r.round === worstRound)
+  const row = dnfRows.find((r) => r.round === worstRound) as ResultRow
+  const raceOf = (round: number) => input.races.find((r) => r.round === round)
   return {
     count: dnfRows.length,
     costliest: {
-      raceName: race?.name ?? '',
+      raceName: raceOf(worstRound)?.name ?? '',
       driverName: row.driverName,
       round: worstRound,
     },
+    list: dnfRows.map((r) => ({
+      round: r.round,
+      raceName: raceOf(r.round)?.name ?? '',
+      location: raceOf(r.round)?.location ?? '',
+      driverName: r.driverName,
+    })),
   }
 }

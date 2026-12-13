@@ -1,3 +1,4 @@
+import { teamLabel } from '@/helpers/wrapped'
 import CircuitArt from '../art/CircuitArt'
 import {
   CardShell,
@@ -20,7 +21,7 @@ export default function LeagueBiggestCard({ team, data }: LeagueCardProps) {
   if (!owner) return null
   const race = shortRace(big.raceName)
   const points = `+${fmt(big.points)}`
-  const name = owner.team.name
+  const name = teamLabel(owner.team)
   return (
     <CardShell colors={owner.colors} variant={0}>
       <Heading>The biggest round of the year</Heading>
@@ -63,7 +64,7 @@ export default function LeagueBiggestCard({ team, data }: LeagueCardProps) {
           {name}
         </Slot>
       </Board>
-      <Fact style={{ marginTop: 24 }}>
+      <Fact style={{ marginTop: 20 }}>
         {data.league.copy['league-biggest']}
       </Fact>
     </CardShell>

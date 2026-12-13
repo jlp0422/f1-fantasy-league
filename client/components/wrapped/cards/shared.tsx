@@ -128,6 +128,10 @@ export function Heading({ children }: { children: ReactNode }) {
   )
 }
 
+// Copy lines under the graphics: ~25% bigger than the old 19px so they read
+// on a phone once the stage is scaled down.
+export const COPY_SIZE = 24
+
 // The one-line fact under a card. Rendered only when there is copy.
 export function Fact({
   children,
@@ -140,10 +144,10 @@ export function Fact({
   return (
     <p
       style={{
-        margin: '22px 24px 0',
-        fontSize: 19,
-        lineHeight: 1.35,
-        maxWidth: 330,
+        margin: '18px 24px 0',
+        fontSize: COPY_SIZE,
+        lineHeight: 1.28,
+        maxWidth: 346,
         ...style,
       }}
     >

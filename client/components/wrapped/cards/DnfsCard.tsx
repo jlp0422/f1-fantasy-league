@@ -1,6 +1,12 @@
 import LiveryCar from '../art/LiveryCar'
 import Flag from '../art/Flag'
 import TimingTower from '../art/TimingTower'
+import {
+  formatRounds,
+  summariseRetirements,
+} from '@/helpers/wrapped/retirements'
+import type { RetirementRow } from '@/helpers/wrapped/retirements'
+import type { TimingTowerRow } from '../art/TimingTower'
 import { RED_FLAG } from '../tokens'
 import StatCard from './StatCard'
 import { Board, Slot, surname, TOP_INSET } from './shared'
@@ -16,8 +22,44 @@ function Smoke() {
   )
 }
 
+const rowFor = (r: RetirementRow, color: string): TimingTowerRow => {
+  const who = surname(r.driverName)
+  if (r.kind === 'driver') {
+    return {
+      pos: `×${r.rounds.length}`,
+      code: who,
+      color,
+      gap: formatRounds(r.rounds),
+      gapColor: RED_FLAG,
+      isSelf: r.costliest,
+    }
+  }
+  return {
+    pos: `R${r.rounds[0]}`,
+    code: r.location ? `${who}, ${r.location}` : who,
+    color,
+    gap: 'RETIRED',
+    gapColor: RED_FLAG,
+    isSelf: r.costliest,
+  }
+}
+
 export default function DnfsCard({ team }: CardProps) {
-  const { count, costliest } = team.dnfs
+  const { count, costliest, list } = team.dnfs
+  const { rows, hiddenDnfs } = summariseRetirements(list, costliest)
+  const grouped = rows.some((r) => r.kind === 'driver')
+  const towerRows: TimingTowerRow[] = rows.map((r) =>
+    rowFor(r, team.colors.primary)
+  )
+  if (hiddenDnfs > 0) {
+    towerRows.push({
+      pos: `+${hiddenDnfs}`,
+      code: 'More retirements',
+      color: team.colors.primary,
+      gap: '',
+      isSelf: false,
+    })
+  }
   return (
     <StatCard
       team={team}
@@ -57,7 +99,7 @@ export default function DnfsCard({ team }: CardProps) {
         <Flag kind='red' width={60} />
       </div>
       <Board
-        margin='40px 20px 0'
+        margin='24px 20px 0'
         flat
         style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}
       >
@@ -73,20 +115,12 @@ export default function DnfsCard({ team }: CardProps) {
           {count === 1 ? 'DNF' : 'DNFs'}
         </Slot>
       </Board>
-      {costliest && (
-        <div style={{ margin: '18px 20px 0' }}>
+      {towerRows.length > 0 && (
+        <div style={{ margin: '16px 20px 0' }}>
           <TimingTower
-            label='Costliest retirement'
-            rows={[
-              {
-                pos: `R${costliest.round}`,
-                code: surname(costliest.driverName),
-                color: team.colors.primary,
-                gap: 'RETIRED',
-                gapColor: RED_FLAG,
-                isSelf: false,
-              },
-            ]}
+            label='Retirements'
+            rows={towerRows}
+            gapWidth={grouped ? 140 : 76}
           />
         </div>
       )}

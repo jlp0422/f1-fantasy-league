@@ -57,7 +57,7 @@ const plainCtx = (over: Partial<CopyContext> = {}): CopyContext => ({
   },
   draft: { steal: null, bust: null },
   placesGained: 0,
-  dnfs: { count: 0, costliest: null },
+  dnfs: { count: 0, costliest: null, list: [] },
   swaps: [],
   arc: [5, 5, 5, 5],
   form: {
@@ -98,6 +98,20 @@ const richCtx = (): CopyContext =>
         driverName: 'Lance Stroll',
         round: 6,
       },
+      list: [
+        {
+          round: 2,
+          raceName: 'Chinese Grand Prix',
+          location: 'Shanghai',
+          driverName: 'Alex Albon',
+        },
+        {
+          round: 6,
+          raceName: 'Monaco Grand Prix',
+          location: 'Monte Carlo',
+          driverName: 'Lance Stroll',
+        },
+      ],
     },
     swaps: [
       {
@@ -360,7 +374,7 @@ describe('copyFor', () => {
       },
     })
     expect(copyFor('rivalry', ctx, '5-2026-rivalry')).toBe(
-      'You beat Ahead Racing in 13 of 24 rounds and still finished behind them.'
+      'You beat Ahead Racing (Principal) in 13 of 24 rounds and still finished behind them.'
     )
   })
 
@@ -388,10 +402,10 @@ describe('copyFor', () => {
     const ahead = plainCtx({ gapAhead: 0 })
     const behind = plainCtx({ gapBehind: 0 })
     expect(copyFor('finish', ahead, '5-2026-finish')).toBe(
-      'Finished 5th, level on 120 points with Ahead Racing.'
+      'Finished 5th, level on 120 points with Ahead Racing (Principal).'
     )
     expect(copyFor('finish', behind, '5-2026-finish')).toBe(
-      'Finished 5th, level on 120 points with Behind Racing.'
+      'Finished 5th, level on 120 points with Behind Racing (Principal).'
     )
     const second = plainCtx({
       position: 2,
@@ -415,7 +429,9 @@ describe('copyFor', () => {
       "See you at next year's draft."
     )
     const close = plainCtx({ gapAhead: 7 })
-    expect(copyFor('outro', close, '5-2026-outro')).toContain(plan)
+    expect(copyFor('outro', close, '5-2026-outro')).toBe(
+      "See you at next year's draft."
+    )
     const last = plainCtx({ teamBehind: null, gapBehind: null })
     expect(copyFor('outro', last, '5-2026-outro')).toContain('only way is up')
     const champs = plainCtx({
@@ -556,5 +572,85 @@ describe('template tables', () => {
     for (const templates of Object.values(copyTemplates.league)) {
       for (const t of templates) check(t.text(leagueCtx()))
     }
+  })
+})
+
+describe('team labels in copy', () => {
+  it('names other teams with their principal first name', () => {
+    const ctx = plainCtx({
+      gapAhead: 0,
+      teamAhead: { ...ref(4, 'Turbo Team Racing'), principal: 'Jeremy Smith' },
+    })
+    expect(copyFor('finish', ctx, '5-2026-finish')).toBe(
+      'Finished 5th, level on 120 points with Turbo Team Racing (Jeremy).'
+    )
+  })
+
+  it('falls back to the bare name when the principal is blank', () => {
+    const ctx = plainCtx({
+      gapAhead: 0,
+      teamAhead: { ...ref(4, 'Turbo Team Racing'), principal: '' },
+    })
+    expect(copyFor('finish', ctx, '5-2026-finish')).toBe(
+      'Finished 5th, level on 120 points with Turbo Team Racing.'
+    )
+  })
+
+  it('labels teams in the rivalry, league and shoutout lines', () => {
+    const named = (id: number, name: string) => ({
+      ...ref(id, name),
+      principal: 'Sam Jones',
+    })
+    const rival = plainCtx({
+      rivals: {
+        ahead: { team: named(4, 'Ahead Racing'), h2h: h2h(1, 3) },
+        behind: null,
+      },
+    })
+    expect(copyFor('rivalry', rival, 'x')).toContain('Ahead Racing (Sam)')
+    const league = leagueCtx({
+      spread: 40,
+      first: { team: named(1, 'Winners'), points: 400 },
+      last: { team: named(2, 'Backmarkers'), points: 360 },
+    })
+    expect(copyFor('league-order', league, 'x')).toContain(
+      'first (Winners (Sam)) to last (Backmarkers (Sam))'
+    )
+    expect(
+      copyFor(
+        'league-biggest',
+        leagueCtx({
+          biggestWeekend: {
+            ...leagueCtx().biggestWeekend,
+            team: named(3, 'Big Day'),
+          },
+        }),
+        'x'
+      )
+    ).toContain('Big Day (Sam) scored')
+    const champ: ShoutoutContext = {
+      ...plainCtx({ team: named(5, 'Champs') }),
+      shoutout: {
+        teamId: 5,
+        award: 'champion',
+        title: 'Champion',
+        stat: '1 PTS',
+      },
+    }
+    expect(copyFor('shoutout', champ, 'x')).toContain('Champs (Sam) won')
+  })
+
+  it('drops the retired jokes', () => {
+    const last = plainCtx({
+      position: 8,
+      teamAhead: ref(7, 'Above'),
+      gapAhead: 12,
+      teamBehind: null,
+      gapBehind: null,
+    })
+    for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
+      expect(copyFor('finish', last, seed)).not.toContain('hold the table up')
+    }
+    expect(copyFor('finish', last, 'a')).toBe('Finished 8th with 120 points.')
   })
 })

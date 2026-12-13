@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { useEffect, useReducer, useRef } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
 import Link from 'next/link'
 import { storyReducer } from '@/helpers/wrapped/story'
@@ -17,24 +17,11 @@ interface Props {
   topBarExtra?: ReactNode
 }
 
-export const CARD_DURATION_MS = 7000
 export const SWIPE_THRESHOLD_PX = 40
 const TAP_SLOP_PX = 10
 const BACK_ZONE = 0.3
 const INTERACTIVE = 'a, button, input, select, textarea, [role="button"]'
 const OWN_ARROWS = 'input, select, textarea, [role="radio"], [role="slider"]'
-
-const usePrefersReducedMotion = (): boolean => {
-  const [reduced, setReduced] = useState(false)
-  useEffect(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setReduced(query.matches)
-    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches)
-    query.addEventListener('change', onChange)
-    return () => query.removeEventListener('change', onChange)
-  }, [])
-  return reduced
-}
 
 export default function StoryPlayer({
   cards,
@@ -48,48 +35,16 @@ export default function StoryPlayer({
   const [state, dispatch] = useReducer(
     (s: StoryState, a: Parameters<typeof storyReducer>[1]) =>
       storyReducer(s, a, total),
-    { index: 0, paused: false }
+    { index: 0, direction: 'forward' }
   )
-  const { index, paused } = state
-  const reduced = usePrefersReducedMotion()
-  const isLast = index >= total - 1
-  const autoplay = !reduced && !isLast
+  const { index, direction } = state
 
-  // Two things can hold the story still: a finger down, and focus in the card.
-  const held = useRef(false)
-  const focused = useRef(false)
   const gesture = useRef<{
     x: number
     y: number
     interactive: boolean
   } | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
-
-  const syncPause = useCallback(() => {
-    dispatch({ type: held.current || focused.current ? 'pause' : 'resume' })
-  }, [])
-
-  // Auto-advance. The remaining time survives pauses and resets per card.
-  const remaining = useRef(CARD_DURATION_MS)
-  useEffect(() => {
-    remaining.current = CARD_DURATION_MS
-    focused.current = false
-  }, [index])
-  useEffect(() => {
-    if (!autoplay || paused) return
-    const startedAt = Date.now()
-    const timer = window.setTimeout(
-      () => dispatch({ type: 'next' }),
-      remaining.current
-    )
-    return () => {
-      window.clearTimeout(timer)
-      remaining.current = Math.max(
-        0,
-        remaining.current - (Date.now() - startedAt)
-      )
-    }
-  }, [autoplay, paused, index])
 
   useEffect(() => {
     if (requestedIndex !== undefined) {
@@ -108,17 +63,10 @@ export default function StoryPlayer({
     onIndexChangeRef.current?.(index)
   }, [index])
 
-  // A card that had focus may have unmounted without a blur.
-  useEffect(() => {
-    if (!held.current) dispatch({ type: 'resume' })
-  }, [index])
-
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!e.isPrimary || e.button !== 0) return
     const interactive = !!(e.target as Element).closest(INTERACTIVE)
-    held.current = true
     gesture.current = { x: e.clientX, y: e.clientY, interactive }
-    syncPause()
     // Capture keeps pointerup coming to us if the finger leaves the stage.
     // Skipped on links and buttons, where capture would retarget their click.
     if (!interactive) {
@@ -131,9 +79,7 @@ export default function StoryPlayer({
   }
 
   const release = () => {
-    held.current = false
     gesture.current = null
-    syncPause()
   }
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
@@ -184,22 +130,12 @@ export default function StoryPlayer({
         onPointerCancel={release}
         onLostPointerCapture={release}
       >
-        <div
-          ref={cardRef}
-          className={styles.card}
-          aria-live='polite'
-          onFocus={() => {
-            focused.current = true
-            syncPause()
-          }}
-          onBlur={() => {
-            focused.current = false
-            syncPause()
-          }}
-        >
+        <div ref={cardRef} className={styles.card} aria-live='polite'>
           <div
             key={current}
-            className={`${styles.cardInner} ${styles.stripeSweep}`}
+            className={`${styles.cardInner} ${
+              direction === 'forward' ? styles.sweepForward : styles.sweepBack
+            }`}
           >
             {cards[current]}
           </div>
@@ -215,31 +151,24 @@ export default function StoryPlayer({
           aria-valuemax={total}
           aria-valuenow={current + 1}
         >
-          {cards.map((_, i) => {
-            const done = i < current || (i === current && !autoplay)
-            const running = i === current && autoplay
-            return (
-              <div
-                key={i}
-                className={styles.segment}
-                style={{ background: track }}
-              >
-                {(done || running) && (
-                  <div
-                    key={running ? `run-${current}` : 'done'}
-                    className={`${styles.segmentFill} ${
-                      running ? styles.segmentFillActive : ''
-                    }`}
-                    style={{
-                      background: inkColor,
-                      animationDuration: `${CARD_DURATION_MS}ms`,
-                      animationPlayState: paused ? 'paused' : 'running',
-                    }}
-                  />
-                )}
-              </div>
-            )
-          })}
+          {cards.map((_, i) => (
+            <div
+              key={i}
+              className={styles.segment}
+              style={{ background: track }}
+              aria-current={i === current ? 'step' : undefined}
+            >
+              {i <= current && (
+                <div
+                  className={styles.segmentFill}
+                  style={{
+                    background: inkColor,
+                    opacity: i === current ? 1 : 0.65,
+                  }}
+                />
+              )}
+            </div>
+          ))}
         </div>
         {topBarExtra}
         <Link

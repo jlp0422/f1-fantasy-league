@@ -8,3 +8,4 @@ export type {
   WrappedInput,
 } from './types'
 export type { Shoutout, AwardId } from './shoutouts'
+export { teamLabel, principalFirstName } from './label'

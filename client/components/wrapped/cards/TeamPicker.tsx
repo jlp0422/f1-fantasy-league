@@ -1,3 +1,4 @@
+import { teamLabel } from '@/helpers/wrapped'
 import type { WrappedData } from '@/helpers/wrapped'
 import styles from '@/styles/Wrapped.module.css'
 import Chequer from '../art/Chequer'
@@ -100,7 +101,7 @@ export default function TeamPicker({ data, onSelect, yourTeamId }: Props) {
             <span aria-hidden='true' style={{ width: 64, flex: 'none' }}>
               <LiveryCar colors={t.colors} label='' />
             </span>
-            <span style={{ flex: 1, minWidth: 0 }}>{t.team.name}</span>
+            <span style={{ flex: 1, minWidth: 0 }}>{teamLabel(t.team)}</span>
             {t.team.id === yourTeamId && (
               <span style={{ color: MUTED, fontSize: 16 }}>Your team</span>
             )}

@@ -1,5 +1,6 @@
 import { ordinal } from '@/helpers/utils'
 import type { SwapImpact } from './draft'
+import { teamLabel } from './label'
 import type { Shoutout } from './shoutouts'
 import type { CardKind, TeamRef, TeamWrapped } from './types'
 
@@ -205,9 +206,9 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
           c.gapAhead as number
         )} short of the title, or about one decent ${surname(
           c.mvp.driverName
-        )} weekend. ${pts(c.gapBehind as number)} clear of ${
-          c.teamBehind?.name
-        }, who were, to be fair, tanking.`,
+        )} weekend. ${pts(c.gapBehind as number)} clear of ${teamLabel(
+          c.teamBehind as TeamRef
+        )}, who were, to be fair, tanking.`,
     },
     {
       when: (c) =>
@@ -229,7 +230,9 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
       text: (c) =>
         `Finished ${ordinal(c.position)}, ${pts(
           c.gapBehind as number
-        )} clear of ${c.teamBehind?.name}, who were, to be fair, tanking.`,
+        )} clear of ${teamLabel(
+          c.teamBehind as TeamRef
+        )}, who were, to be fair, tanking.`,
     },
     {
       when: (c) =>
@@ -240,7 +243,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
       text: (c) =>
         `First place on ${pts(c.points)}, ${pts(
           c.gapBehind as number
-        )} clear of ${c.teamBehind?.name}. Somebody had to.`,
+        )} clear of ${teamLabel(c.teamBehind as TeamRef)}. Somebody had to.`,
     },
     {
       when: (c) =>
@@ -252,7 +255,9 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
       text: (c) =>
         `Finished ${ordinal(c.position)}, just ${pts(
           c.gapAhead as number
-        )} behind ${c.teamAhead?.name}. Close enough to be annoying.`,
+        )} behind ${teamLabel(
+          c.teamAhead as TeamRef
+        )}. Close enough to be annoying.`,
     },
     {
       when: (c) =>
@@ -264,14 +269,9 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
       text: (c) =>
         `Finished ${ordinal(c.position)}, only ${pts(
           c.gapBehind as number
-        )} ahead of ${c.teamBehind?.name}. Close enough to hear them.`,
-    },
-    {
-      when: (c) => isLastPlace(c) && c.gapAhead !== null && c.gapAhead >= 1,
-      text: (c) =>
-        `Finished last, ${pts(c.gapAhead as number)} behind ${
-          c.teamAhead?.name
-        }. Somebody has to hold the table up.`,
+        )} ahead of ${teamLabel(
+          c.teamBehind as TeamRef
+        )}. Close enough to hear them.`,
     },
     {
       // Tied totals: the table still orders the teams, but the gap is 0.
@@ -282,7 +282,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         const other = c.gapAhead === 0 ? c.teamAhead : c.teamBehind
         return `Finished ${ordinal(c.position)}, level on ${pts(
           c.points
-        )} with ${other?.name}.`
+        )} with ${teamLabel(other as TeamRef)}.`
       },
     },
     {
@@ -298,7 +298,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         c.rivals.ahead.h2h.wins > c.rivals.ahead.h2h.losses,
       text: (c) => {
         const a = c.rivals.ahead as NonNullable<CopyContext['rivals']['ahead']>
-        return `You beat ${a.team.name} in ${a.h2h.wins} of ${h2hRounds(
+        return `You beat ${teamLabel(a.team)} in ${a.h2h.wins} of ${h2hRounds(
           a.h2h
         )} rounds and still finished behind them.`
       },
@@ -312,7 +312,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         c.rivals.ahead.h2h.losses * 2 - h2hRounds(c.rivals.ahead.h2h) <= 2,
       text: (c) => {
         const a = c.rivals.ahead as NonNullable<CopyContext['rivals']['ahead']>
-        return `You beat ${a.team.name} in ${a.h2h.wins} of ${h2hRounds(
+        return `You beat ${teamLabel(a.team)} in ${a.h2h.wins} of ${h2hRounds(
           a.h2h
         )} rounds. Annoyingly, they only needed ${a.h2h.losses}.`
       },
@@ -325,7 +325,7 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         const b = c.rivals.behind as NonNullable<
           CopyContext['rivals']['behind']
         >
-        return `${b.team.name} won ${b.h2h.losses} of ${h2hRounds(
+        return `${teamLabel(b.team)} won ${b.h2h.losses} of ${h2hRounds(
           b.h2h
         )} rounds against you and still finished behind you.`
       },
@@ -337,17 +337,23 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
         if (c.rivals.ahead !== null) {
           const a = c.rivals.ahead
           parts.push(
-            `${a.team.name}, ${gapWord(c.gapAhead ?? 0, 'ahead')} (you won ${
-              a.h2h.wins
-            } of ${h2hRounds(a.h2h)} rounds against them)`
+            `${teamLabel(a.team)}, ${gapWord(
+              c.gapAhead ?? 0,
+              'ahead'
+            )} (you won ${a.h2h.wins} of ${h2hRounds(
+              a.h2h
+            )} rounds against them)`
           )
         }
         if (c.rivals.behind !== null) {
           const b = c.rivals.behind
           parts.push(
-            `${b.team.name}, ${gapWord(c.gapBehind ?? 0, 'behind')} (you won ${
-              b.h2h.wins
-            } of ${h2hRounds(b.h2h)} rounds against them)`
+            `${teamLabel(b.team)}, ${gapWord(
+              c.gapBehind ?? 0,
+              'behind'
+            )} (you won ${b.h2h.wins} of ${h2hRounds(
+              b.h2h
+            )} rounds against them)`
           )
         }
         return `Your closest rivals: ${parts.join(' and ')}.`
@@ -666,18 +672,6 @@ const TEAM_TEMPLATES: Record<TeamCardKind, Template<CopyContext>[]> = {
       text: () => "See you at next year's draft. From here the only way is up.",
     },
     {
-      // Within 10 points of the place above.
-      when: (c) =>
-        c.gapAhead !== null &&
-        c.gapAhead >= 1 &&
-        c.gapAhead <= 10 &&
-        c.teamAhead !== null,
-      text: (c) =>
-        `${pts(c.gapAhead as number)} off ${
-          c.teamAhead?.name
-        }. See you at next year's draft. Maybe bring a plan.`,
-    },
-    {
       when: always,
       text: () => "See you at next year's draft.",
     },
@@ -694,7 +688,7 @@ const award = (id: Shoutout['award']) => (c: ShoutoutContext) =>
 const SHOUTOUT_TEMPLATES: Template<ShoutoutContext>[] = [
   {
     when: award('champion'),
-    text: (c) => `${c.team.name} won the league with ${pts(c.points)}.`,
+    text: (c) => `${teamLabel(c.team)} won the league with ${pts(c.points)}.`,
   },
   {
     when: award('grid-climber'),
@@ -813,9 +807,9 @@ const LEAGUE_TEMPLATES: Record<
     {
       when: (c) => isTanking(c.last.team),
       text: (c) =>
-        `${pts(c.spread)} from first to last. ${
-          c.last.team.name
-        } committed to the name.`,
+        `${pts(c.spread)} from first to last. ${teamLabel(
+          c.last.team
+        )} committed to the name.`,
     },
     {
       when: (c) => c.spread <= 10,
@@ -832,9 +826,9 @@ const LEAGUE_TEMPLATES: Record<
     {
       when: always,
       text: (c) =>
-        `${pts(c.spread)} from first (${c.first.team.name}) to last (${
-          c.last.team.name
-        }).`,
+        `${pts(c.spread)} from first (${teamLabel(
+          c.first.team
+        )}) to last (${teamLabel(c.last.team)}).`,
     },
   ],
 
@@ -842,7 +836,7 @@ const LEAGUE_TEMPLATES: Record<
     {
       when: (c) => c.biggestWeekend.position > 1,
       text: (c) =>
-        `${c.biggestWeekend.team.name} scored ${pts(
+        `${teamLabel(c.biggestWeekend.team)} scored ${pts(
           c.biggestWeekend.points
         )}${atRace(
           c.biggestWeekend.raceName
@@ -853,7 +847,7 @@ const LEAGUE_TEMPLATES: Record<
     {
       when: always,
       text: (c) =>
-        `${c.biggestWeekend.team.name} scored ${pts(
+        `${teamLabel(c.biggestWeekend.team)} scored ${pts(
           c.biggestWeekend.points
         )}${atRace(c.biggestWeekend.raceName)}${inPlace(
           c.biggestWeekend.location
@@ -866,7 +860,9 @@ const LEAGUE_TEMPLATES: Record<
       // The champions also had the biggest round of the year.
       when: (c) => c.first.team.id === c.biggestWeekend.team.id,
       text: (c) =>
-        `${c.first.team.name} won the title and had the biggest round of the year. See you at next year's draft.`,
+        `${teamLabel(
+          c.first.team
+        )} won the title and had the biggest round of the year. See you at next year's draft.`,
     },
     {
       when: always,

@@ -135,44 +135,37 @@ describe('buildLeagueSequence', () => {
 })
 
 describe('storyReducer', () => {
-  const s = { index: 0, paused: false }
+  const s = { index: 0, direction: 'forward' } as const
+  const at = (index: number) => ({ index, direction: 'forward' } as const)
   it('next at the last card stays put', () => {
-    expect(
-      storyReducer({ index: 4, paused: false }, { type: 'next' }, 5).index
-    ).toBe(4)
+    expect(storyReducer(at(4), { type: 'next' }, 5).index).toBe(4)
   })
   it('prev at 0 stays at 0', () => {
     expect(storyReducer(s, { type: 'prev' }, 5).index).toBe(0)
   })
   it('moves forward and back', () => {
     expect(storyReducer(s, { type: 'next' }, 5).index).toBe(1)
-    expect(
-      storyReducer({ index: 3, paused: false }, { type: 'prev' }, 5).index
-    ).toBe(2)
+    expect(storyReducer(at(3), { type: 'prev' }, 5).index).toBe(2)
   })
   it('clamps goto', () => {
     expect(storyReducer(s, { type: 'goto', index: 99 }, 5).index).toBe(4)
     expect(storyReducer(s, { type: 'goto', index: -3 }, 5).index).toBe(0)
     expect(storyReducer(s, { type: 'goto', index: 2 }, 5).index).toBe(2)
   })
-  it('pause and resume toggle paused without moving', () => {
-    const p = storyReducer({ index: 2, paused: false }, { type: 'pause' }, 5)
-    expect(p).toEqual({ index: 2, paused: true })
-    expect(storyReducer(p, { type: 'resume' }, 5)).toEqual({
-      index: 2,
-      paused: false,
-    })
+  it('records the direction of each move', () => {
+    expect(storyReducer(at(2), { type: 'next' }, 5).direction).toBe('forward')
+    expect(storyReducer(at(2), { type: 'prev' }, 5).direction).toBe('back')
+    expect(storyReducer(at(2), { type: 'goto', index: 0 }, 5).direction).toBe(
+      'back'
+    )
+    expect(storyReducer(at(2), { type: 'goto', index: 4 }, 5).direction).toBe(
+      'forward'
+    )
   })
-  it('keeps paused state on next and prev', () => {
-    const p = { index: 2, paused: true }
-    expect(storyReducer(p, { type: 'next' }, 5)).toEqual({
-      index: 3,
-      paused: true,
-    })
-    expect(storyReducer(p, { type: 'prev' }, 5)).toEqual({
-      index: 1,
-      paused: true,
-    })
+  it('keeps the last direction when a move changes nothing', () => {
+    const back = { index: 0, direction: 'back' } as const
+    expect(storyReducer(back, { type: 'prev' }, 5)).toBe(back)
+    expect(storyReducer(at(4), { type: 'next' }, 5)).toEqual(at(4))
   })
 })
 

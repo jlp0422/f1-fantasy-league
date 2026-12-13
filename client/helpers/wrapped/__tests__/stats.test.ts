@@ -339,11 +339,23 @@ describe('dnfs', () => {
         driverName: 'Oscar Piastri',
         round: 1,
       },
+      list: [
+        {
+          round: 1,
+          raceName: 'Australian Grand Prix',
+          location: expect.any(String),
+          driverName: 'Oscar Piastri',
+        },
+      ],
     })
   })
 
   it('has a zero count and null costliest when there are none', () => {
-    expect(dnfs(makeFixture(), 1)).toEqual({ count: 0, costliest: null })
+    expect(dnfs(makeFixture(), 1)).toEqual({
+      count: 0,
+      costliest: null,
+      list: [],
+    })
   })
 
   it('treats a finish position of 0 or null as a DNF', () => {
@@ -385,5 +397,28 @@ describe('dnfs', () => {
       const d = dnfs(makeFixture({ results }), 1)
       expect(d.costliest?.driverName).toBe('Driver 3')
     }
+  })
+})
+
+describe('dnfs list', () => {
+  it('lists every DNF by round with race, location and driver', () => {
+    const f = makeFixture({
+      results: [
+        row(2, 1, 4, 0, { isDnf: true }),
+        row(1, 1, 2, 0, { isDnf: true }),
+        row(1, 1, 1, 20),
+        row(2, 1, 3, 0, { isDnf: true }),
+      ],
+    })
+    const d = dnfs(f, 1)
+    expect(d.count).toBe(3)
+    expect(d.list.map((e) => [e.round, e.driverName])).toEqual([
+      [1, 'Driver 2'],
+      [2, 'Driver 3'],
+      [2, 'Driver 4'],
+    ])
+    expect(d.list[0].raceName).toBe('Australian Grand Prix')
+    expect(d.list[0]).toHaveProperty('location')
+    expect(d.list).toHaveLength(d.count)
   })
 })
