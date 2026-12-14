@@ -44,7 +44,11 @@ export default function WeekendCard({ team, data, kind }: Props) {
       fact={team.copy[kind]}
     >
       <div style={{ margin: '8px 20px 0' }}>
-        <CircuitArt location={weekend.location} season={data.season}>
+        <CircuitArt
+          location={weekend.location}
+          caption={weekend.raceName}
+          season={data.season}
+        >
           {!isBest && <Flag kind='yellow' width={56} />}
         </CircuitArt>
       </div>

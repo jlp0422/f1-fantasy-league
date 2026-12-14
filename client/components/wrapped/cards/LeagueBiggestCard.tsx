@@ -27,7 +27,11 @@ export default function LeagueBiggestCard({ team, data }: LeagueCardProps) {
     <CardShell colors={owner.colors} variant={0}>
       <Heading>The biggest round of the year</Heading>
       <div style={{ margin: '8px 20px 0' }}>
-        <CircuitArt location={big.location} season={data.season} />
+        <CircuitArt
+          location={big.location}
+          caption={big.raceName}
+          season={data.season}
+        />
       </div>
       <Board margin='4px 20px 0' flat>
         <div

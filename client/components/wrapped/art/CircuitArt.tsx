@@ -6,6 +6,8 @@ import { FONT_BOARD } from '../tokens'
 interface Props {
   location: string
   season: string
+  // Text under the circuit, e.g. the race name. Defaults to the location.
+  caption?: string
   // Overlay slot (top right), e.g. a yellow Flag. Shown with the outline or the fallback.
   children?: ReactNode
 }
@@ -203,14 +205,20 @@ function FallbackCircuit({
   )
 }
 
-export default function CircuitArt({ location, season, children }: Props) {
+export default function CircuitArt({
+  location,
+  season,
+  caption,
+  children,
+}: Props) {
   const outline = location ? getCircuitOutline(location, season) : null
+  const label = caption?.trim() || location
   if (outline) {
     return (
-      <OutlineCircuit outline={outline} location={location}>
+      <OutlineCircuit outline={outline} location={label}>
         {children}
       </OutlineCircuit>
     )
   }
-  return <FallbackCircuit location={location}>{children}</FallbackCircuit>
+  return <FallbackCircuit location={label}>{children}</FallbackCircuit>
 }
