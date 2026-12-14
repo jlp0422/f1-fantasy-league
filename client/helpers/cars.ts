@@ -50,17 +50,6 @@ export const getCloudinaryNumberUrl = (
   return `${baseUrl}${resize}${path}/${constructorName}.${format}`
 }
 
-export const getCloudinaryCircuitUrl = (
-  location: string,
-  season: string,
-  { format = 'jpg', resize = '' }: CloudinaryOptions = {}
-) => {
-  const baseUrl = 'https://res.cloudinary.com/jlp0422/image/upload'
-  const path = `/v1677193400/f1-fantasy-league/${season}/circuits`
-  const normalizedLocation = normalizeRaceLocation(location)
-  return `${baseUrl}${resize}${path}/${normalizedLocation}.${format}`
-}
-
 export const SIZES = {
   xsmall: 'w-12 h-12',
   small: 'w-24 h-24',

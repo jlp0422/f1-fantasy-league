@@ -1,0 +1,466 @@
+/* Season Wrapped: pit board stories. Fonts come from --font-board and
+   --font-body, which the page sets. */
+
+/* Going forward the new card sweeps in from the right (right to left); going
+   back it sweeps in from the left (left to right). */
+@keyframes sweepForward {
+  from {
+    clip-path: inset(0 0 0 100%);
+    transform: translateX(32px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: translateX(0);
+  }
+}
+
+@keyframes sweepBack {
+  from {
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-32px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: translateX(0);
+  }
+}
+
+@keyframes boardSettle {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sweepForward {
+  animation: sweepForward 450ms ease-out both;
+}
+
+.sweepBack {
+  animation: sweepBack 450ms ease-out both;
+}
+
+.boardSettle {
+  animation: boardSettle 400ms ease-out 150ms both;
+}
+
+/* Player */
+
+.player {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 932px;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #1f2225;
+  font-family: var(--font-body, 'Saira Condensed'), 'Arial Narrow', sans-serif;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.cardInner {
+  position: absolute;
+  inset: 0;
+}
+
+.topBar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 12px 0 16px;
+  pointer-events: none;
+}
+
+.segments {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+}
+
+.segment {
+  position: relative;
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.segmentFill {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+}
+
+.close {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 4px;
+  color: inherit;
+}
+
+.close:focus-visible,
+.player:focus-visible {
+  outline: 3px solid #ffcc00;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #1f2225;
+}
+
+.player:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+
+/* Soft panel behind text that sits directly on the livery stripes. */
+
+.textPanel {
+  align-self: flex-start;
+  box-sizing: border-box;
+  max-width: calc(100% - 40px);
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(31, 34, 37, 0.55);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  color: #f2f3f5;
+}
+
+/* Pit board */
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 6px;
+  box-shadow: 0 18px 0 -8px rgba(31, 34, 37, 0.35);
+}
+
+.boardSlot {
+  padding: 6px 14px 2px;
+  border-radius: 3px;
+  font-weight: 900;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Timing tower and screen */
+
+.tower {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 6px;
+}
+
+.towerRow {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 2px;
+  color: #f2f3f5;
+  font-family: var(--font-board, 'Big Shoulders Display'), 'Arial Narrow',
+    Impact, sans-serif;
+  text-transform: uppercase;
+}
+
+.towerPos {
+  border-radius: 2px;
+  background: #f2f3f5;
+  color: #111315;
+  font-weight: 900;
+  font-size: 22px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.towerCode {
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.towerNum {
+  font-weight: 700;
+  font-size: 22px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.screen {
+  padding: 8px;
+}
+
+.screenHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 8px;
+  color: #f2f3f5;
+  font-family: var(--font-board, 'Big Shoulders Display'), 'Arial Narrow',
+    Impact, sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  text-transform: uppercase;
+}
+
+/* Card controls */
+
+.control:focus-visible {
+  outline: 3px solid #ffcc00;
+  outline-offset: 2px;
+}
+
+.control {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sweepForward,
+  .sweepBack,
+  .boardSettle {
+    animation: none;
+  }
+}
+
+/* Page shell: full-screen on mobile, centred 9:16 card on desktop */
+
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #1f2225;
+}
+
+.frame {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.frame .player {
+  height: 100%;
+  max-height: none;
+  max-width: none;
+}
+
+/* The cards are laid out at 390x844 and scaled to fit the frame. JS sets
+   --card-scale (min(w/390, h/844)) and the logical stage size --stage-w and
+   --stage-h (frame size / scale) on the frame. Before it runs, the stage is
+   simply full size at scale 1. */
+.scaled {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--stage-w, 100%);
+  height: var(--stage-h, 100%);
+  transform-origin: top left;
+  transform: scale(var(--card-scale, 1));
+}
+
+/* Mobile: keep the top bar at its real on-screen size (so controls stay
+   44px) by undoing the stage scale, and clear any device inset. */
+@media (max-width: 767px) {
+  .topBar {
+    right: auto;
+    width: calc(100% * var(--card-scale, 1));
+    transform-origin: top left;
+    transform: scale(calc(1 / var(--card-scale, 1)));
+    padding-top: calc(14px + env(safe-area-inset-top, 0px));
+    padding-left: calc(16px + env(safe-area-inset-left, 0px));
+    padding-right: calc(12px + env(safe-area-inset-right, 0px));
+    box-sizing: border-box;
+  }
+}
+
+.desktopControls {
+  display: none;
+}
+
+.gate {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #1f2225;
+  color: #f2f3f5;
+}
+
+@media (min-width: 768px) {
+  .page {
+    background: #2e3135;
+    padding: 24px 0;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  /* Card + 20px gap + nav row (44) + 14px gap + chip row (44 + scrollbar
+     room) + 24px top/bottom page padding, with a little slack so the page
+     never scrolls. */
+  .frame {
+    --card-height: min(932px, calc(100vh - 216px));
+    --card-height: min(932px, calc(100dvh - 216px));
+    height: var(--card-height);
+    /* Same ratio as the 390x844 logical card, so there is no letterboxing. */
+    width: calc(var(--card-height) * 390 / 844);
+    max-width: none;
+    max-height: none;
+    border-radius: 12px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Same 390x844 stage as mobile; before JS runs, fall back to that size. */
+  .scaled {
+    width: var(--stage-w, 390px);
+    height: var(--stage-h, 844px);
+  }
+
+  .teamsButton {
+    display: none;
+  }
+
+  .desktopControls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin: 20px auto 0;
+    width: min(100%, 960px);
+    padding: 0 16px;
+    box-sizing: border-box;
+  }
+
+  .navButtons {
+    display: flex;
+    gap: 12px;
+  }
+
+  /* One scrollable row; auto margins centre it when it fits. */
+  .chips {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    width: 100%;
+    overflow-x: auto;
+    padding: 4px 4px 8px;
+    box-sizing: border-box;
+  }
+
+  .chips > :first-child {
+    margin-left: auto;
+  }
+
+  .chips > :last-child {
+    margin-right: auto;
+  }
+
+  .chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+.teamsButton {
+  pointer-events: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-family: var(--font-board, 'Big Shoulders Display'), 'Arial Narrow',
+    Impact, sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.teamsButton:focus-visible {
+  outline: 3px solid #ffcc00;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #1f2225;
+}
+
+.navButton,
+.chip {
+  min-height: 44px;
+  border-radius: 4px;
+  border: 2px solid transparent;
+  padding: 0 16px;
+  cursor: pointer;
+  font-family: var(--font-board, 'Big Shoulders Display'), 'Arial Narrow',
+    Impact, sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.navButton {
+  background: #1f2225;
+  color: #f2f3f5;
+  min-width: 96px;
+}
+
+.navButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: #f2f3f5;
+  outline: 2px solid #1f2225;
+}
+
+.navButton:focus-visible,
+.chip:focus-visible {
+  outline: 3px solid #ffcc00;
+  outline-offset: 2px;
+}
+
+.gateLink:focus-visible {
+  outline: 3px solid #ffcc00;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #1f2225;
+}

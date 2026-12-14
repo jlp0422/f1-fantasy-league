@@ -28,3 +28,33 @@ export const driverRaceResultColumns = `
     image_url
   )
 `
+
+export const wrappedResultColumns = `
+  id,
+  driver_id,
+  constructor_id,
+  finish_position,
+  finish_position_points,
+  grid_difference,
+  grid_difference_points,
+  is_dnf,
+  race!inner(
+    id,
+    name,
+    location,
+    start_date,
+    round_number,
+    season!inner(
+      id,
+      year
+    )
+  ),
+  driver(
+    id,
+    abbreviation,
+    first_name,
+    last_name,
+    number,
+    image_url
+  )
+`

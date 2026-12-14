@@ -59,6 +59,9 @@ export const COLORS_BY_SEASON: Record<string, SeasonColors> = {
   },
 }
 
+// The newest season with a Wrapped recap; the nav link is hidden for later ones.
+export const LAST_WRAPPED_SEASON = 2026
+
 export const HAS_IMAGES_BY_SEASON: Record<string, boolean> = {
   2022: true,
   2023: true,

@@ -2,3 +2,6 @@
 .env.local
 
 .next
+
+# TypeScript build info
+*.tsbuildinfo
