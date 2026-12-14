@@ -134,10 +134,10 @@ describe('shared helpers', () => {
     ])
   })
 
-  it('labels a race by full name, then location, then round', () => {
+  it('labels a race by location, then full name, then round', () => {
     const race = { location: 'Shanghai', raceName: 'Chinese Grand Prix' }
-    expect(raceLabel(race, 2)).toBe('Chinese Grand Prix')
-    expect(raceLabel({ ...race, raceName: '  ' }, 2)).toBe('Shanghai')
+    expect(raceLabel(race, 2)).toBe('Shanghai')
+    expect(raceLabel({ ...race, location: '  ' }, 2)).toBe('Chinese Grand Prix')
     expect(raceLabel({ location: '', raceName: '' }, 2)).toBe('Round 2')
   })
 
@@ -159,6 +159,22 @@ describe('shared helpers', () => {
       expect(fitSize(widest, 40, RACE_WIDTH)).toBeGreaterThanOrEqual(
         RACE_MIN_SIZE
       )
+    }
+  })
+
+  it("keeps every season's locations on one line", () => {
+    const locations = [
+      'Mexico City',
+      'Monte Carlo',
+      'Silverstone',
+      'Le Castellet',
+      'Marina Bay',
+      'Yas Island',
+      'São Paulo',
+      'Spa-Francorchamps',
+    ]
+    for (const location of locations) {
+      expect(raceLines(location)).toEqual([location])
     }
   })
 

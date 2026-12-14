@@ -63,12 +63,13 @@ export const ordinal = (n: number): string => {
   }
 }
 
-// What a board shows for a race: the full race name ("Chinese Grand Prix"),
-// else the circuit location, else "Round N".
+// What a board shows for a race: the circuit location ("Shanghai"), which
+// fits the slot on one line for every season, else the full race name, else
+// "Round N". Body copy keeps the full race name.
 export const raceLabel = (
   race: { location: string; raceName: string },
   round: number
-): string => race.raceName.trim() || race.location.trim() || `Round ${round}`
+): string => race.location.trim() || race.raceName.trim() || `Round ${round}`
 
 export const percent = (share: number): number => Math.round(share * 100)
 
