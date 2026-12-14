@@ -11,6 +11,40 @@ describe('getCircuitOutline', () => {
     expect(outline?.viewBox).toMatch(/^0 0 \d+ \d+$/)
   })
 
+  it('resolves every 2026 race location except the cancelled Jeddah round', () => {
+    const locations = [
+      'Melbourne',
+      'Shanghai',
+      'Suzuka',
+      'Sakhir',
+      'Miami',
+      'Montreal',
+      'Monte Carlo',
+      'Barcelona',
+      'Spielberg',
+      'Silverstone',
+      'Spa',
+      'Budapest',
+      'Zandvoort',
+      'Monza',
+      'Madrid',
+      'Baku',
+      'Singapore',
+      'Austin',
+      'Mexico City',
+      'São Paulo',
+      'Las Vegas',
+      'Lusail',
+      'Abu Dhabi',
+    ]
+    for (const location of locations) {
+      const outline = getCircuitOutline(location, '2026')
+      expect(outline, location).not.toBeNull()
+      expect(outline?.path.endsWith('Z')).toBe(true)
+    }
+    expect(getCircuitOutline('Monza', 2026)?.viewBox).toMatch(/^0 0 \d+ \d+$/)
+  })
+
   it('returns null for an unknown circuit or season', () => {
     expect(getCircuitOutline('atlantis', '2026')).toBeNull()
     expect(getCircuitOutline('shanghai', '1999')).toBeNull()
