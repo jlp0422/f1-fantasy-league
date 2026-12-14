@@ -1,15 +1,12 @@
-import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { getCircuitOutline } from '@/constants/circuits'
 import type { CircuitOutline } from '@/constants/circuits'
-import { getCloudinaryCircuitUrl } from '@/helpers/cars'
-import Chequer from './Chequer'
-import { BOARD, FONT_BOARD } from '../tokens'
+import { FONT_BOARD } from '../tokens'
 
 interface Props {
   location: string
   season: string
-  // Overlay slot (top right), e.g. a yellow Flag. Shown with the image or the fallback.
+  // Overlay slot (top right), e.g. a yellow Flag. Shown with the outline or the fallback.
   children?: ReactNode
 }
 
@@ -40,7 +37,7 @@ function StartChequer({ x, y }: { x: number; y: number }) {
   )
 }
 
-// A real circuit layout (from FastF1 position data): the same stroke, centre
+// A real circuit layout (FastF1 position data or bacinger/f1-circuits GeoJSON): the same stroke, centre
 // line, chequer and yellow dot as the generic track, fitted to the 340x196
 // footprint.
 function OutlineCircuit({
@@ -123,8 +120,8 @@ function OutlineCircuit({
   )
 }
 
-// A deliberately generic closed track (not any real layout), used when the
-// circuit image is missing: loop, start/finish chequer, yellow dot, and the
+// A deliberately generic closed track (not any real layout), used when no
+// outline exists for the circuit: loop, start/finish chequer, yellow dot, and the
 // race location as board text.
 function FallbackCircuit({
   location,
@@ -206,13 +203,7 @@ function FallbackCircuit({
   )
 }
 
-// The Cloudinary circuit images are not uploaded yet (every season 404s), so
-// the generic SVG is rendered directly. Set this to true once they exist.
-export const CIRCUIT_IMAGES_AVAILABLE = false
-
 export default function CircuitArt({ location, season, children }: Props) {
-  const src = getCloudinaryCircuitUrl(location, season, { format: 'png' })
-  const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const outline = location ? getCircuitOutline(location, season) : null
   if (outline) {
     return (
@@ -221,58 +212,5 @@ export default function CircuitArt({ location, season, children }: Props) {
       </OutlineCircuit>
     )
   }
-  if (!CIRCUIT_IMAGES_AVAILABLE || !location || failedSrc === src) {
-    return <FallbackCircuit location={location}>{children}</FallbackCircuit>
-  }
-
-  return (
-    <div style={{ position: 'relative', height: 196, width: '100%' }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt={`Circuit outline of ${location}`}
-        onError={() => setFailedSrc(src)}
-        // An error that fires before hydration never reaches onError.
-        ref={(img) => {
-          if (img && img.complete && img.naturalWidth === 0) setFailedSrc(src)
-        }}
-        style={{
-          height: 196,
-          width: '100%',
-          objectFit: 'contain',
-          mixBlendMode: 'multiply',
-          filter: 'grayscale(1) contrast(1.4)',
-        }}
-      />
-      <div
-        aria-hidden='true'
-        style={{
-          position: 'absolute',
-          left: 0,
-          bottom: 4,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-        }}
-      >
-        <Chequer
-          size={16}
-          style={{ width: 24, border: `1px solid ${BOARD}` }}
-        />
-        <span
-          style={{
-            width: 14,
-            height: 14,
-            borderRadius: '50%',
-            background: '#FFD460',
-            border: `3px solid ${BOARD}`,
-            boxSizing: 'border-box',
-          }}
-        />
-      </div>
-      {children && (
-        <div style={{ position: 'absolute', right: 0, top: 0 }}>{children}</div>
-      )}
-    </div>
-  )
+  return <FallbackCircuit location={location}>{children}</FallbackCircuit>
 }
